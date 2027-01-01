@@ -74,3 +74,14 @@ Consulta 2027-01-01. Candidatos sin descarga, transformación ni integración. T
 |[ENAIRE](https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEIS.html) y [aviso legal](https://www.enaire.es/aviso_legal)|Consulta factual, edición noviembre 2026. No incorporar mapas, tablas, documentos ni bases sin permiso específico. [Ficha y contraste local](AUDIT_LEIS.md#ficha-y-procedencia).|
 
 Dependencias comprobadas localmente en lockfile v3. Three.js 0.180.0 es la única dependencia de producción, MIT, conservar aviso y licencia al distribuir el bundle. @types/three y Vite MIT, TypeScript Apache-2.0. Pendiente revisar transitivas y generar avisos antes de PRE. Las tres capturas de evidence-g0 proceden de Chrome sobre la escena procedural de v0.4.0, sin fotos ni activos geográficos.
+
+## Recursos incorporados · 2027-01-01
+
+Obra derivada de MDT y PNOA, fecha de consulta 2027-01-01, IGN / Sistema Cartográfico Nacional, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) [scne.es](https://www.scne.es/). Ambas respuestas GetCapabilities declaran CC BY 4.0 scne.es y sin tasas. La licencia permite compartir y adaptar incluso comercialmente, conservando crédito, enlace e indicación de cambios. Sin extracción masiva, APIs de vuelo ni materiales ENAIRE incorporados.
+
+|Entrada y autoridad|Transformación y salida en public/scenarios/leis|
+|---|---|
+|[WCS INSPIRE MDT](https://servicios.idee.es/wcs-inspire/mdt?service=WCS&request=GetCapabilities) Elevacion25830_2 y _25, ASC 9 454 551 y 6 006 848 bytes|Reproyección y tratamiento descritos en el pipeline. near.bin 2 004 002 bytes y far.bin 502 002 bytes. Edición exacta de adquisición no indicada por el servicio.|
+|[WMS PNOA MA](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities) OI.OrthoimageCoverage|Dos GetMap JPEG, photo.jpg 3 325 487 y region.jpg 1 886 834 bytes sin reencodificar. Composición en shader. [Consulta puntual de mosaico](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=OI.MosaicElement&STYLES=&CRS=EPSG:25831&FORMAT=image/jpeg&BBOX=489340,4392240,489740,4392640&WIDTH=1200&HEIGHT=1200&QUERY_LAYERS=OI.MosaicElement&I=610&J=560&INFO_FORMAT=application/json) mayo 2024 a 0,25 m en pista. No extrapolar fecha al conjunto. Recorte auxiliar strip.jpg de 211 528 bytes solo local para medir el eje.|
+
+[URLs exactas y preparación](../tools/geo/prepare.py) · [SHA-256 de origen](../tools/geo/sources.json) · [Manifiesto y SHA-256 de derivados](../public/scenarios/leis/manifest.json). Capturas en evidence-g2 realizadas con el simulador y las fuentes citadas. Conservar esta atribución al reutilizarlas.

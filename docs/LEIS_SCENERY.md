@@ -27,3 +27,7 @@ Comparar capturas georreferenciadas y perfiles de terreno con fuentes; verificar
 ## Contraste documental del 01-01-2027
 
 Consultar [ficha de G1](AUDIT_LEIS.md#ficha-y-procedencia) y [extensiones](AUDIT_LEIS.md#extensión-propuesta-y-reproducible). Identificación, punto publicado, designadores magnéticos, dimensiones, superficie y elevación documentados. Siguen abiertos los umbrales, azimut verdadero, perfiles, datum de detalle, huellas y cobertura. No se ha situado la pista en el motor.
+
+## Observación PNOA · prototipo G2
+
+Medición visual aproximada del GetMap strip.jpg de 400 m a 1200 px, con centros de marcas en torno a (405,840) y (825,297) píxeles desde arriba izquierda. Separación aparente ≈229 m. Se usan 228 × 18 m publicados, centro E 489545 N 4392450 y eje de cuadrícula atan2(420,543) ≈37,7°. El punto de referencia del recorte está desplazado unos 264 m respecto al centro visual. En pantalla se redondea a 038°. No son umbrales levantados ni rumbo magnético. La altura HUD incluye la posición del avión. Pendientes contraste independiente y revisión por pilotos.

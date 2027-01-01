@@ -162,3 +162,9 @@ Cámara exterior inmóvil en pista. Cada selección se estabilizó 2 s y se toma
 |Medio|1280×720|16,9|59|601944|348|118 / 12|
 
 Repetir con misma ruta, equipo y perfil, ventana larga para Auto y medición de memoria, tirones y transferencia durante streaming. [Auditoría y capturas](AUDIT_LEIS.md).
+
+## Relieve experimental · 5c81058 · 2027-01-01
+
+Mismo equipo que G0. [npm test](evidence-g2/test.txt) PASS 30/30, [npm run build](evidence-g2/build.txt) PASS con aviso de tamaño JS. Nuevos casos de integridad, rechazo NoData y límites, ida y vuelta UTM, altura al origen (103,60 frente a 103,596 m reproyectados), cuatro bordes a paso de metro con diferencia <1e-8 m entre interpoladores, apoyo durante 10 s, reinicio y despegue dentro de pista con estado idéntico tras 11 s a 30/60 Hz. Son tolerancias internas de cálculo.
+
+[Sesión inicial](evidence-g2/browser.txt) Chrome headless, F3 en pista a 1280 × 720, Auto/Bajo/Alto/Medio 60,1/60/60/60 FPS, p95 17/17/17,1/17 ms en ventanas de 4 s, Bajo con buffer 1088 × 612. Cámara C, F, PageUp y S, pausa, diez reinicios y recarga de Medio. [Pista](evidence-g2/pista.jpg) · [piloto](evidence-g2/piloto.jpg) · [despegue](evidence-g2/vuelo.jpg) · [ascenso](evidence-g2/ascenso.jpg). Muestra anterior al ajuste final de bordes y crédito. [Prueba final en subruta](evidence-g2/smoke.txt) tras correcciones de codificación y aviso de error. near.bin truncado bloqueó inicio y permitió reintento, valle 000°, LEIS 038° y [vuelo con órbita](evidence-g2/entorno.jpg). Persiste 404 de favicon. Sin validación de escucha, circuito completo, móvil, límite en vuelo o exactitud externa. G2 pendiente de validación, sin cierre general de AC/GEO.

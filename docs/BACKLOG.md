@@ -45,3 +45,8 @@ Pendientes de la misma especificación maestra:
 - P0 · Propietario y desarrollo. Resolver [G1](AUDIT_LEIS.md) antes de incorporar datos. Verificar por hoja CNIG cobertura, licencia individual, vigencia, datum, NoData, tamaño y resolución. GDAL no disponible en PATH. Acordar tolerancias, umbrales, eje y silueta lejana.
 - P0 · Desarrollo tras G1. Ensayo MDT 2 × 2 km, pose y colisión comunes, continuidad de bordes y fallos de carga. Repetir regresiones, medir trayecto sostenido con p95 y memoria, completar circuito, contacto, escucha y pérdidas de foco.
 - P1 · Revisar favicon 404, coste de Alto, aviso de chunk y licencias transitivas. Mantener pendientes de v0.4.0, incluidos móvil, cabina, accesos, edificios y validación de pilotos. [Resultados locales](TEST_REPORT.md#g0-local).
+
+## 2027-01-01 · G1 aprobada, G2 en evaluación
+
+- Contrastar cotas, marcas y perfil con referencias independientes y probar circuito completo. Medir transición de borde y pausa de límite en vuelo. No cerrar G2 solo con pruebas de consistencia interna.
+- G3: resolver pérdida de nitidez fuera del núcleo con sectores bajo demanda, LOD y medición prolongada de VRAM y p95. G4–5: detalle de pista, hangares, muros y vegetación 3D con colisiones. Mantener el resto de pendientes.

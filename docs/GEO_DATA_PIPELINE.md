@@ -31,3 +31,9 @@ Campos: schemaVersion, scenarioId, sourceCRS, verticalDatum, origin, bounds, til
 
 ## Pruebas y seguridad
 Round-trip coordenadas; orientación; muestras de elevación contra fuente; bordes sin huecos; NoData; carga cancelable y reintento; presupuesto de memoria y tiempo; regresión física a 30/60 FPS. Mantener scripts idempotentes, sin secretos, sin descargas automáticas al iniciar vuelo. No usar Blender ni QGIS inicialmente.
+
+## Ejecución del primer recorte · 2027-01-01
+
+Los derivados están incluidos. Para regenerarlos desde la raíz, usar Python 3.14.2 en entorno aislado con `python -m pip install -r tools/geo/requirements.txt` (Rasterio 1.5.2 con GDAL 3.12.2, NumPy 2.6.0). Colocar near.asc, far.asc, photo.jpg, region.jpg y strip.jpg verificados en .geo-cache/ y ejecutar `python tools/geo/prepare.py`. La opción explícita --fetch recupera solo entradas ausentes y rechaza hashes diferentes. Servicios dinámicos, preservar instantánea original. Revalidar permisos antes de cambiar hashes.
+
+Origen y ejes en [auditoría](AUDIT_LEIS.md). Transformación nodo por nodo de 25831 a 25830, bilineal sin extrapolación, fila norte primero. Rango válido específico del recorte, sin NoData. ASC conserva decimales frente al TIFF entero observado. Altitud ortométrica según especificación PNOA, sin corrección elipsoidal, pendiente de control externo. Suavizado local de ruido con corrección máxima 0,023 m en pista y transición de borde de 40 m. UInt16 LE a 0,02 m/unidad (redondeo máximo 0,01 m, 65535 reservado). La cuantización no expresa exactitud topográfica. Repetir npm test y comparar git diff tras regenerar.

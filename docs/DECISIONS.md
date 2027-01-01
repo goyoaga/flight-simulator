@@ -65,3 +65,8 @@ Feedback v0.4.0: al propietario le gusta el progreso pero considera necesario un
 
 - ADR-LEIS-09. El propietario solicita copia en GitHub con main, pre y dev. Base portable en main y pre, auditoría en dev. Referencia original v0.4.0 privada local. No implica autorización de despliegue. I006 superada para pruebas y build en esta máquina.
 - ADR-LEIS-10. [Auditoría](AUDIT_LEIS.md) registra punto y dimensiones publicados. Se mantiene la pista del valle. No inferir rumbo verdadero de los designadores. ADR-LEIS-04 y 05 siguen pendientes de G1. Ninguna ampliación de presupuesto aprobada.
+
+## 2027-01-01 · G1 aprobada por el propietario
+
+- ADR-LEIS-11. Autorizados estudio de 20 × 20 km, núcleo de 2 × 2 km, Python/GDAL, prioridad CNIG/PNOA, arranque 50 MB y total experimental 120 MB. El [informe G0](AUDIT_LEIS.md) conserva el estado anterior a la aprobación.
+- ADR-LEIS-12. Primera sección vertical en dev sobre 0.4.0. El WCS del SCNE permite recortar sin bajar hojas enteras. Para comprobar escala y eje se incorporan dos vistas ortofotográficas estáticas. MDT25 exterior remuestreado a 40 m para limitar memoria y geometría. Streaming, LOD dinámico y modelado pendientes. Conservar valle al abrir la raíz hasta validar G2.

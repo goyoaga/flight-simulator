@@ -1,5 +1,11 @@
 # Bush Flight · bytehive lab
 
+## Probar Binissalem en dev
+
+Con Node y npm instalados, abre **START_LEIS.cmd** en Windows. Alternativa desde la raíz de una copia nueva de dev, ejecuta `npm ci` y luego `npm run dev -- --open "/?scenario=leis"`. No hace falta Python para jugar. Usa localhost o 127.0.0.1. Para volver al valle pulsa Esc y el enlace del menú o abre START_LOCAL.cmd.
+
+Prototipo recreativo sobre v0.4.0 con relieve y ortofotos, sin hangares ni vegetación en volumen en LEIS. [Pruebas](docs/TEST_REPORT.md) y [créditos de IGN / SCNE](docs/ASSETS.md). Sin uso aeronáutico real.
+
 **Versión 0.4.0 — Terrain & Visual Overhaul / LOCAL pre-alfa**
 
 Simulador recreativo de vuelo ligero, no herramienta de formación real. La fuente de verdad es `docs/SPEC.md`, copia íntegra de la especificación maestra v1.0 de 01/01/2027. Esta versión no es el MVP aceptado ni una publicación PRE/PRO.

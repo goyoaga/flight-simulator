@@ -1,0 +1,16 @@
+npm notice run bush-flight@0.4.0 build
+npm notice run tsc --noEmit && vite build
+vite v6.4.1 building for production...
+transforming...
+✓ 36 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   3.21 kB │ gzip:   1.52 kB
+dist/assets/index-JiB4Nni_.css    4.01 kB │ gzip:   1.51 kB
+dist/assets/index-DrHqAe1r.js   582.37 kB │ gzip: 156.64 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.35s
