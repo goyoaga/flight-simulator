@@ -8,6 +8,9 @@ import { FixedClock } from '../.test-build/core/clock.js';
 import { rotate } from '../.test-build/physics/math.js';
 import { supportHeight } from '../.test-build/physics/gear.js';
 
+import { apron, buildFootprints, BuildingCollisions, distanceSquared } from '../.test-build/world/buildings.js';
+import { buildingMesh } from '../.test-build/world/buildingsVisual.js';
+
 const read = file => readFileSync('public/scenarios/leis/'+file);
 const terrain = new GeographicTerrainProvider(read('near.bin').buffer,read('far.bin').buffer);
 test('LEIS pack integrity, missing data and bounds',()=>{
@@ -46,7 +49,7 @@ test('LEIS runway axis, stationary contact and reset',()=>{
 });
 test('LEIS takeoff on the strip and 30/60 Hz replay',()=>{
     function run(fps){
-        const p=new FlightPhysics(terrain), clock=new FixedClock();
+        const p=new FlightPhysics(terrain,undefined,new BuildingCollisions(buildFootprints(terrain))), clock=new FixedClock();
         let i=0, liftoff=false;
         for(let frame=0;frame<fps*11;frame++) clock.advance(1/fps,dt=>{
             i++;
@@ -62,4 +65,39 @@ test('LEIS takeoff on the strip and 30/60 Hz replay',()=>{
         return p.state;
     }
     assert.deepEqual(run(30),run(60));
+});
+
+test('LEIS measured footprints, roof levels and rendered vertices coincide',()=>{
+    const buildings=buildFootprints(terrain);
+    assert.deepEqual(buildings.map(b=>b.ring.length),[4,18,6]);
+    assert.deepEqual(buildings.map(b=>b.roof),[108.723,111.912,110.143]);
+    const obstacles=new BuildingCollisions(buildings);
+    const inside=[[-403,278],[-596,436],[-473,165]];
+    for(const [i,b] of buildings.entries()){
+        const [x,z]=inside[i];
+        assert.equal(distanceSquared(b.ring,x,z),0);
+        const mesh=buildingMesh(b,terrain);
+        mesh.geometry.computeBoundingBox();
+        assert.ok(Math.abs(mesh.geometry.boundingBox.max.y-b.roof)<.001);
+        assert.ok(mesh.geometry.boundingBox.min.y<terrain.height(x,z));
+        const q=[0,0,0,1];
+        assert.ok(obstacles.hits([x,b.roof+1,z],q),'wheel contact on roof');
+        assert.ok(!obstacles.hits([x,b.roof+2,z],q),'clear overflight');
+    }
+    assert.ok(distanceSquared(buildings[2].ring,-465,155)>1,'concave courtyard remains open');
+});
+test('LEIS apron is clear, wall strike crashes, runway reset restores flight',()=>{
+    const obstacles=new BuildingCollisions(buildFootprints(terrain));
+    const p=new FlightPhysics(terrain,undefined,obstacles), ready=structuredClone(p.state);
+    p.reset(apron);
+    for(let i=0;i<1200;i++)p.step(1/120,neutral());
+    assert.equal(p.state.status,'READY');
+    assert.ok(p.state.airspeed<.01);
+    p.reset({...apron,heading:apron.heading-Math.PI/2});
+    for(let i=0;i<1200 && p.state.status!=='CRASHED';i++)p.step(1/120,{...neutral(),power:.5});
+    assert.equal(p.state.status,'CRASHED');
+    assert.equal(p.state.reason,'Impacto con un edificio');
+    assert.deepEqual(p.state.velocity,[0,0,0]);
+    p.reset();
+    assert.deepEqual(p.state,ready);
 });

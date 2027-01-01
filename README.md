@@ -24,7 +24,7 @@ Simulador recreativo de vuelo ligero para navegador · **by [bytehive lab](https
 
 ¿Reconoces el camino de entrada al aeródromo desde el aire? En Bush Flight puedes salir de la pista 04/22, seguir las parcelas del valle y buscar la silueta de la Serra de Tramuntana antes de regresar.
 
-El escenario combina ortofotos y relieve real en **400 km²**. Alrededor de la pista, el terreno se calcula cada 2 m en un área de 2 × 2 km. Por ahora los hangares y los árboles de LEIS se ven en la fotografía del suelo y aún no tienen volumen.
+El escenario combina ortofotos y relieve real en **400 km²**. Alrededor de la pista, el terreno se calcula cada 2 m en un área de 2 × 2 km. El hangar y dos viviendas tienen volumen y colisiones. La vegetación aún se ve en la ortofoto.
 
 > **Solo para uso recreativo.** Las referencias visuales y el comportamiento del avión son aproximados. No utilices el simulador para formación, planificación ni navegación aérea.
 
@@ -35,7 +35,8 @@ Necesitas [Node.js](https://nodejs.org/) 22.12 o posterior con npm, un navegador
 1. [Descarga el ZIP de Binissalem](https://github.com/goyoaga/flight-simulator/archive/refs/heads/dev.zip) y **extrae la carpeta completa**.
 2. Abre **`START_LEIS.cmd`** con doble clic. La primera vez instala las dependencias y después abre el navegador. Deja la ventana de comandos abierta mientras vuelas.
 3. Pulsa **Iniciar vuelo**. Para probar el despegue, pulsa **F** una vez, mantén **Re Pág** para aumentar potencia y, cuando el indicador ronde los 40 kt, pulsa **S** brevemente.
-4. Pulsa **C** para cambiar de vista. Con **Esc** puedes pausar, reiniciar en pista o volver al valle.
+4. Para ver los edificios, pulsa **Esc → Empezar junto al hangar**. Arrastra el ratón para mirar alrededor. **Esc → Reiniciar en pista** te devuelve a la salida.
+5. Pulsa **C** para cambiar de vista. Con **Esc** puedes pausar, reiniciar en pista o volver al valle.
 
 **¿Solo ves el valle?** En el menú elige **Probar Binissalem · LEIS**. Si falta esa opción, comprueba que descargaste [`dev`](https://github.com/goyoaga/flight-simulator/tree/dev). Las ramas `main` y `pre` conservan la versión del valle. Para abrirlo directamente usa `START_LOCAL.cmd`.
 
@@ -95,6 +96,7 @@ Si ya tienes la rama `dev` instalada, ejecuta solo el último comando desde la r
 ## Créditos y licencias
 
 - **Cartografía y captura** · Obra derivada de MDT y PNOA, IGN / [scne.es](https://www.scne.es/), consulta del 01-01-2027, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Elevaciones](https://servicios.idee.es/wcs-inspire/mdt?service=WCS&request=GetCapabilities) reproyectadas, remuestreadas, suavizadas localmente y cuantizadas. [Ortofotos](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities) recortadas y combinadas en pantalla. El mosaico de la pista corresponde a mayo de 2024.
+- **Edificios de LEIS** · [Huellas y alturas](src/world/leis-buildings.json) derivadas de © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) y PNOA LiDAR 2024 (IGN / scne.es, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), procesadas en Mallorca 3D. Base de edificios disponible bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Fachadas y cubiertas aproximadas.
 - **Motor gráfico** · Three.js y sus complementos, [licencia MIT](https://github.com/mrdoob/three.js/blob/r180/LICENSE).
 - **Texturas opcionales del valle** · [Poly Haven](https://polyhaven.com/license), CC0.
 - **Código de Bush Flight** · El proyecto aún no tiene una licencia de reutilización propia.

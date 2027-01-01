@@ -12,7 +12,10 @@
   "include": [
     "src/physics/**/*.ts",
     "src/world/terrain.ts",
+    "src/world/trees.ts",
     "src/world/geographic.ts",
+    "src/world/buildings.ts",
+    "src/world/buildingsVisual.ts",
     "src/core/clock.ts",
     "src/core/preferences.ts",
     "src/audio/model.ts",

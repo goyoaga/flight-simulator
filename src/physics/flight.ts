@@ -1,6 +1,10 @@
 import { add, mul, dot, cross, len, unit, clamp, qm, rotate, axis, normalizeQ, type V, type Q } from './math.js';
 import { restingPitch, supportHeight } from './gear.js';
-import type { TreeCollisions } from '../world/trees.js';
+interface Obstacles {
+    readonly reason?:string;
+    hits(position:V,orientation:Q):boolean;
+}
+export interface Spawn { x:number; z:number; heading:number }
 import type { Surface, TerrainProvider } from '../world/terrain.js';
 export interface Controls {
     pitch: number;
@@ -35,17 +39,17 @@ export { defaults, type AircraftParameters };
 export function coefficients(aoa: number, flaps: number) { const a = aoa + 0.035 * flaps; const critical = .28; const magnitude = Math.abs(a); const attached = clamp(.24 + 4.8 * a, -1.15, 1.65); const blend = clamp((magnitude - critical) / .48, 0, 1); const cl = attached * (1 - blend) + .45 * Math.sin(2 * a) * blend; return { cl, cd: .036 + .065 * cl * cl + .16 * blend + .034 * flaps }; }
 export class FlightPhysics {
     state: FlightState;
-    constructor(readonly terrain: TerrainProvider, readonly p: AircraftParameters = defaults, readonly obstacles?: TreeCollisions) { this.state = this.initial(); }
-    private initial(): FlightState {
-        const r = this.terrain.runway, heading = r.heading ?? 0;
+    constructor(readonly terrain: TerrainProvider, readonly p: AircraftParameters = defaults, readonly obstacles?: Obstacles) { this.state = this.initial(); }
+    private initial(spawn?:Spawn): FlightState {
+        const r = this.terrain.runway, heading = spawn?.heading ?? r.heading ?? 0;
         const pitch = axis([1,0,0], restingPitch);
         const orientation = heading ? qm(axis([0,1,0], -heading), pitch) : pitch;
         const fromCenter = r.length / 2 - 18;
-        const position: V = [r.x - Math.sin(heading)*fromCenter, 0, r.z + Math.cos(heading)*fromCenter];
+        const position: V = spawn ? [spawn.x,0,spawn.z] : [r.x - Math.sin(heading)*fromCenter, 0, r.z + Math.cos(heading)*fromCenter];
         position[1] = supportHeight(this.terrain, position, orientation, this.p.clearance).height;
-        return { position, velocity: [0, 0, 0], orientation, angular: [0, 0, 0], power: 0, rpm: 800, flaps: 0, brake: false, status: 'READY', airspeed: 0, aoa: 0, stall: false, contact: true, reason: '', surface: 'runway', touchdownCount: 0, touchdownSpeed: 0 };
+        return { position, velocity: [0, 0, 0], orientation, angular: [0, 0, 0], power: 0, rpm: 800, flaps: 0, brake: false, status: 'READY', airspeed: 0, aoa: 0, stall: false, contact: true, reason: '', surface: spawn ? this.terrain.surface(spawn.x,spawn.z) : 'runway', touchdownCount: 0, touchdownSpeed: 0 };
     }
-    reset() { this.state = this.initial(); }
+    reset(spawn?:Spawn) { this.state = this.initial(spawn); }
     step(dt: number, input: Controls) {
         const s = this.state, p = this.p;
         if (s.status === 'CRASHED')
@@ -147,7 +151,7 @@ export class FlightPhysics {
             const o=rotate(s.orientation,local), x=s.position[0]+o[0],z=s.position[2]+o[2];
             if(s.position[1]+o[1]<this.terrain.height(x,z)-.06){s.status='CRASHED';s.reason='Impacto de fuselaje o ala con el terreno';break;}
         }
-        if(s.status!=='CRASHED'&&this.obstacles?.hits(s.position,s.orientation)){s.status='CRASHED';s.reason='Impacto con un árbol';}
+        if(s.status!=='CRASHED'&&this.obstacles?.hits(s.position,s.orientation)){s.status='CRASHED';s.reason=this.obstacles.reason ?? 'Impacto con un árbol';}
         if(s.status==='CRASHED'){s.velocity=[0,0,0];s.angular=[0,0,0];}
         s.airspeed = len(add(s.velocity, mul(p.wind, -1)));
         s.aoa = aoa;

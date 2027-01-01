@@ -2,6 +2,9 @@ import * as T from 'three';
 import { surfaceMaps } from '../environment/terrainMaterials';
 import { GeographicTerrainProvider } from './geographic';
 
+import { buildFootprints, BuildingCollisions } from './buildings';
+import { buildingMesh } from './buildingsVisual';
+
 const root='./scenarios/leis/';
 const files=['near.bin','far.bin','photo.jpg','region.jpg'] as const;
 async function request(name:string) {
@@ -38,12 +41,14 @@ export async function loadLEIS(progress:(message:string)=>void) {
     }));
     const terrain=new GeographicTerrainProvider(data[0],data[1]);
     const [photo,region]=await Promise.all([photograph(data[2]),photograph(data[3])]);
-    return {terrain,photo,region};
+    const obstacles=new BuildingCollisions(buildFootprints(terrain));
+    return {terrain,photo,region,obstacles};
 }
 export type LeisPack=Awaited<ReturnType<typeof loadLEIS>>;
 
 export function leisScenery(scene:T.Scene, pack:LeisPack, anisotropy:number) {
     const {terrain,photo,region}=pack;
+    for(const b of pack.obstacles.buildings) scene.add(buildingMesh(b,terrain));
     photo.anisotropy=region.anisotropy=anisotropy;
     const dirt=surfaceMaps('dirt',anisotropy);
     const strength={value:1};

@@ -13,7 +13,7 @@ async function boot() {
             const link=document.querySelector<HTMLAnchorElement>('#switch')!;
             link.href='?scenario=valley';
             link.textContent='Volver al valle procedural →';
-            document.querySelector('footer')!.innerHTML='LEIS / 400 KM² <span>Obra derivada de MDT y PNOA · IGN / scne.es · 01-01-2027 · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span>';
+            document.querySelector('footer')!.innerHTML='LEIS / 400 KM² <span>Obra derivada de MDT y PNOA · IGN / scne.es · 01-01-2027 · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <a style="color:inherit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></span>';
         }
         const pack=leis ? await loadLEIS(text=>{if(document.getElementById('retry')!.hidden) message.textContent=text;}) : undefined;
         const canvas = document.querySelector('canvas')!;
@@ -43,7 +43,15 @@ async function boot() {
         refresh();
         document.getElementById('start')!.onclick = () => engine.start();
         document.getElementById('resume')!.onclick = () => engine.pause(false);
-        document.getElementById('restart')!.onclick = () => engine.restart();
+        const restart=document.getElementById('restart')!;
+        restart.onclick = () => engine.restart();
+        if(pack){
+            const hangar=document.createElement('button');
+            hangar.id='hangar';
+            hangar.textContent='Empezar junto al hangar';
+            hangar.onclick=()=>engine.restart(true);
+            restart.after(hangar);
+        }
         document.getElementById('camera')!.onclick = () => engine.toggleCamera();
         document.getElementById('pause')!.onclick = () => engine.pause(true);
         document.getElementById('full')!.onclick = async () => {

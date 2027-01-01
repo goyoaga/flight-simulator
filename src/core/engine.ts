@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { leisScenery, type LeisPack } from '../world/leis';
 import { ProceduralTerrainProvider, type TerrainProvider } from '../world/terrain';
+import { apron } from '../world/buildings';
 import { generateTrees, TreeCollisions } from '../world/trees';
 import { scenery } from '../world/scenery';
 import { FlightPhysics, type FlightState } from '../physics/flight';
@@ -46,7 +47,7 @@ export class GameEngine {
     constructor(canvas: HTMLCanvasElement, private pack?:LeisPack) {
         this.terrain=pack?.terrain ?? new ProceduralTerrainProvider();
         this.physics=new FlightPhysics(this.terrain,undefined,
-            pack ? undefined : new TreeCollisions(generateTrees(this.terrain)));
+            pack?.obstacles ?? new TreeCollisions(generateTrees(this.terrain)));
         this.capturePose();
         if(pack) {
             this.camera.far=24000;
@@ -194,13 +195,19 @@ export class GameEngine {
         if (!v) { void this.audio.unlock(); this.focus(); }
         else this.audio.update(this.physics.state,true);
     }
-    restart() {
+    restart(byHangar=false) {
         this.atLimit=false;
-        this.physics.reset();
+        const inspect=byHangar && !!this.pack;
+        this.physics.reset(inspect ? apron : undefined);
         this.audio.reset();
         this.capturePose();
         this.input.reset();
         this.view.reset();
+        if(inspect){
+            this.view.first=false;
+            this.view.orbit=.82;
+            this.view.tilt=.18;
+        }
         this.plane.resetVisual();
         document.getElementById('message')!.textContent = '';
         this.start();
