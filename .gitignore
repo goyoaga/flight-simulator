@@ -4,3 +4,9 @@ dist/
 
 .preview/
 .geo-cache/
+
+# Copias locales de la documentacion migrada a Notion
+/docs/
+/AGENTS.md
+/CODEX_START.md
+/INSTALACION.md
