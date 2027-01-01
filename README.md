@@ -2,7 +2,7 @@
 
 **Versión 0.4.0 — Terrain & Visual Overhaul / LOCAL pre-alfa**
 
-Simulador recreativo de vuelo ligero, no herramienta de formación real. La fuente de verdad es `docs/SPEC.md`, copia íntegra de la especificación maestra v1.0 de 01/01/2027. Esta versión no es el MVP aceptado ni una publicación PRE/PRO.
+Simulador recreativo de vuelo ligero, no herramienta de formación real. Esta versión no es el MVP aceptado ni una publicación PRE/PRO.
 
 ## 1. Requisitos y ejecución local
 
@@ -72,17 +72,9 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory .preview
 
 Abre `http://127.0.0.1:8080/flight/`. Comprueba recursos, consola, entrada y vuelo. No hay rutas de servidor, backend ni secretos en el cliente. Para Hostinger, subir únicamente el contenido de `dist/` mediante FTPS cifrado o mecanismo seguro equivalente al directorio web autorizado; usar HTTPS. No publicar PRO hasta aprobación. El procedimiento está preparado, **no ejecutado**.
 
-## 4. Documentación y organización
+## 4. Créditos y licencias
 
-- `docs/SPEC.md`: especificación maestra sin modificar.
-- `docs/ARCHITECTURE.md`: módulos y responsabilidades.
-- `docs/DECISIONS.md`: decisiones, incidencias y desviaciones temporales.
-- `docs/ASSETS.md`: inventario y licencia de recursos.
-- `docs/TEST_REPORT.md`: resultados reales y matriz AC01–AC17.
-- `docs/BACKLOG.md`: pendientes del mismo roadmap.
-- `tests/`: pruebas automáticas de física y terreno, independientes del render.
-
-No se utilizan QGIS, Blender, motores físicos externos, backend ni MCP en el producto. El ZIP no contiene activos gráficos externos; el instalador opcional descarga sólo imágenes CC0 y registra su procedencia. No se han creado cuentas ni publicado sitios. El nombre Bush Flight continúa siendo provisional.
+Three.js y sus complementos se distribuyen bajo [licencia MIT](https://github.com/mrdoob/three.js/blob/r180/LICENSE). Las texturas opcionales de [Poly Haven](https://polyhaven.com/license) son CC0.
 
 ## Novedades v0.2.0
 Motor, hélice, viento, rodadura, contacto y aviso de pérdida sintetizados mediante Web Audio API. El sonido se habilita mediante el gesto de inicio. Botones Mandos y Sonido en la barra superior; en pausa, desplegar Sonido y ayuda visual para ajustar volúmenes y transparencia. Preferencias locales persistentes. La física y el escenario no se han modificado. No sustituir cambios locales sin copia de seguridad. Ejecutar npm install, npm test, npm run dev; npm run build para comprobar el build antes de desplegar.
