@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "outDir": ".test-build",
+    "rootDir": "src",
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "include": [
+    "src/physics/**/*.ts",
+    "src/world/terrain.ts",
+    "src/core/clock.ts",
+    "src/core/preferences.ts",
+    "src/audio/model.ts",
+    "src/world/renderGrid.ts",
+    "src/environment/terrainData.ts",
+    "src/core/graphics.ts"
+  ]
+}

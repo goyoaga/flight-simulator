@@ -1,0 +1,153 @@
+import { add, mul, dot, cross, len, unit, clamp, qm, rotate, axis, normalizeQ, type V, type Q } from './math.js';
+import { restingPitch, supportHeight } from './gear.js';
+import type { TreeCollisions } from '../world/trees.js';
+import type { Surface, TerrainProvider } from '../world/terrain.js';
+export interface Controls {
+    pitch: number;
+    roll: number;
+    yaw: number;
+    power: number;
+    brake: boolean;
+    flaps: number;
+}
+export const neutral = (): Controls => ({ pitch: 0, roll: 0, yaw: 0, power: 0, brake: false, flaps: 0 });
+export interface FlightState {
+    position: V;
+    velocity: V;
+    orientation: Q;
+    angular: V;
+    power: number;
+    rpm: number;
+    flaps: number;
+    brake: boolean;
+    status: 'READY' | 'GROUND' | 'AIRBORNE' | 'CRASHED';
+    airspeed: number;
+    aoa: number;
+    stall: boolean;
+    contact: boolean;
+    reason: string;
+    surface: Surface;
+    touchdownCount: number;
+    touchdownSpeed: number;
+}
+import { defaults, type AircraftParameters } from './config.js';
+export { defaults, type AircraftParameters };
+export function coefficients(aoa: number, flaps: number) { const a = aoa + 0.035 * flaps; const critical = .28; const magnitude = Math.abs(a); const attached = clamp(.24 + 4.8 * a, -1.15, 1.65); const blend = clamp((magnitude - critical) / .48, 0, 1); const cl = attached * (1 - blend) + .45 * Math.sin(2 * a) * blend; return { cl, cd: .036 + .065 * cl * cl + .16 * blend + .034 * flaps }; }
+export class FlightPhysics {
+    state: FlightState;
+    constructor(readonly terrain: TerrainProvider, readonly p: AircraftParameters = defaults, readonly obstacles?: TreeCollisions) { this.state = this.initial(); }
+    private initial(): FlightState {
+        const r = this.terrain.runway, orientation = axis([1,0,0], restingPitch);
+        const position: V = [r.x, 0, r.z + r.length / 2 - 18];
+        position[1] = supportHeight(this.terrain, position, orientation, this.p.clearance).height;
+        return { position, velocity: [0, 0, 0], orientation, angular: [0, 0, 0], power: 0, rpm: 800, flaps: 0, brake: false, status: 'READY', airspeed: 0, aoa: 0, stall: false, contact: true, reason: '', surface: 'runway', touchdownCount: 0, touchdownSpeed: 0 };
+    }
+    reset() { this.state = this.initial(); }
+    step(dt: number, input: Controls) {
+        const s = this.state, p = this.p;
+        if (s.status === 'CRASHED')
+            return;
+        const previousPosition: V = [...s.position];
+        const c = { pitch: clamp(input.pitch, -1, 1), roll: clamp(input.roll, -1, 1), yaw: clamp(input.yaw, -1, 1), power: clamp(input.power, 0, 1), brake: input.brake, flaps: clamp(input.flaps, 0, 2) };
+        s.power += (c.power - s.power) * Math.min(1, dt * 2);
+        s.rpm = 800 + 1900 * s.power;
+        s.flaps = c.flaps;
+        s.brake = c.brake;
+        const f = rotate(s.orientation, [0, 0, -1]), up = rotate(s.orientation, [0, 1, 0]), right = rotate(s.orientation, [1, 0, 0]);
+        const air = add(s.velocity, mul(p.wind, -1));
+        const speed = len(air);
+        const aoa = speed > .5 ? Math.atan2(-dot(air, up), Math.max(.1, dot(air, f))) : 0;
+        const { cl, cd } = coefficients(aoa, s.flaps);
+        const pressure = .5 * p.density * speed * speed;
+        const airflow = unit(air);
+        const lift = unit(cross(right, airflow));
+        let force = add(add(mul(f, p.thrust * s.power), [0, -p.mass * p.gravity, 0]), add(mul(lift, pressure * p.wingArea * cl), mul(airflow, -pressure * p.wingArea * cd)));
+        force = add(force, mul(right, -dot(air, right) * Math.max(20, speed * 8)));
+        const authority = clamp(speed / 23, 0, 1.4);
+        const bank = right[1];
+        const target: V = [c.pitch * .68 * authority - aoa * .9 * authority, -c.yaw * .45 * authority + bank * .35 * authority, -c.roll * .85 * authority - bank * .25];
+        if (s.contact) {
+            target[1] = -c.yaw * (.25 + .35 * authority);
+            target[2] = 0;
+            target[0] = clamp(target[0], -.15, .32);
+            // As speed decays, the tail settles rather than retaining the airborne attitude.
+            const pitch = Math.asin(clamp(f[1], -1, 1));
+            const groundNormal = this.terrain.normal(s.position[0],s.position[2]);
+            const grade = Math.atan2(-dot(groundNormal,[f[0],0,f[2]]),groundNormal[1]);
+            const desiredPitch = clamp(restingPitch+grade,-.40,.48);
+            const settle = 1 - clamp(speed / 18, 0, 1);
+            target[0] = target[0] * (1-settle) + clamp((desiredPitch-pitch)*3, -.3,.3)*settle;
+            const desiredBank = clamp(-dot(groundNormal,[right[0],0,right[2]]) / Math.max(.3,groundNormal[1]),-.4,.4);
+            target[2] = clamp((desiredBank-bank)*2, -.6,.6);
+            // Avoid integrating pitch indefinitely when rolling backwards or stopped.
+            if(pitch > desiredPitch+.26) target[0]=Math.min(target[0],-.15);
+            if(pitch < desiredPitch-.32) target[0]=Math.max(target[0],.15);
+        }
+        s.angular = add(s.angular, mul(add(target, mul(s.angular, -1)), Math.min(1, dt * 3)));
+        const omega = len(s.angular);
+        if (omega > 1e-8)
+            s.orientation = normalizeQ(qm(s.orientation, axis(unit(s.angular), omega * dt)));
+        if (s.contact) {
+            const normal = this.terrain.normal(s.position[0], s.position[2]);
+            const load = Math.max(0, -dot(force, normal));
+            force = add(force, mul(normal, load));
+            const tangent = add(s.velocity,mul(normal,-dot(s.velocity,normal)));
+            const hs=len(tangent);
+            const surface=this.terrain.surface(s.position[0],s.position[2]);
+            const rolling=surface==='runway'?.025:surface==='grass'?.065:.12;
+            const grip=c.brake?(surface==='runway'?.75:surface==='grass'?.62:.48):rolling;
+            const tangentialForce=add(force,mul(normal,-dot(force,normal)));
+            // Static brake holds on slopes within available grip. Dynamic friction never overshoots zero.
+            const stopForce=add(mul(tangent,-p.mass/dt),mul(tangentialForce,-1));
+            const friction=mul(unit(stopForce),Math.min(len(stopForce),load*grip));
+            force=add(force,friction);
+            const lateral=unit(add(right,mul(normal,-dot(right,normal))));
+            if(hs>.05) force=add(force,mul(lateral,-dot(tangent,lateral)*p.mass*3));
+        }
+        const was = s.contact;
+        s.velocity = add(s.velocity, mul(force, dt / p.mass));
+        s.position = add(s.position, mul(s.velocity, dt));
+        const support = supportHeight(this.terrain, s.position, s.orientation, p.clearance);
+        const ground = support.height;
+        // Follow changes in support height during ground rotation/rolling without
+        // converting them into a fictitious airborne jump.
+        if (was) {
+            // Ground height follows actual terrain displacement, not the vertical component
+            // of tangent velocity a second time. Release only with upward net force.
+            const normal=this.terrain.normal(previousPosition[0],previousPosition[2]);
+            const separating=dot(force,normal)>p.mass*.15 && dot(s.velocity,normal)>0;
+            if(!separating){s.position[1]=ground; const n=this.terrain.normal(s.position[0],s.position[2]); s.velocity=add(s.velocity,mul(n,-dot(s.velocity,n)));}
+        }
+        const y = s.position[1];
+        s.contact = y <= ground + .015;
+        if (s.contact) {
+            const impact = -s.velocity[1];
+            if (support.water || (!was && impact > 5) || Math.abs(rotate(s.orientation, [1, 0, 0])[1]) > .65 || rotate(s.orientation, [0, 1, 0])[1] < .65 || Math.abs(rotate(s.orientation,[0,0,-1])[1])>.72) {
+                s.status = 'CRASHED';
+                s.reason = support.water ? 'Contacto con el agua' : 'Impacto fuerte';
+            }
+            else {
+                s.position[1] = ground;
+                s.surface=this.terrain.surface(s.position[0],s.position[2]);
+                if(!was){s.touchdownCount++;s.touchdownSpeed=Math.max(.15,impact);}
+                s.velocity[1] = !was && impact > 2 ? impact * .16 : Math.max(0, s.velocity[1]);
+                s.status = s.power > .02 || len(s.velocity) > .1 ? 'GROUND' : 'READY';
+                if (!was)
+                    s.angular = mul(s.angular, .4);
+            }
+        }
+        else {
+            s.status = 'AIRBORNE';
+        }
+        // Detect body/wing ground strikes even when the wheels cannot support the attitude.
+        if(s.status!=='CRASHED') for(const local of [[0,-.55,-2.3],[0,-.25,3.8],[-5,.85,0],[5,.85,0]] as V[]){
+            const o=rotate(s.orientation,local), x=s.position[0]+o[0],z=s.position[2]+o[2];
+            if(s.position[1]+o[1]<this.terrain.height(x,z)-.06){s.status='CRASHED';s.reason='Impacto de fuselaje o ala con el terreno';break;}
+        }
+        if(s.status!=='CRASHED'&&this.obstacles?.hits(s.position,s.orientation)){s.status='CRASHED';s.reason='Impacto con un árbol';}
+        if(s.status==='CRASHED'){s.velocity=[0,0,0];s.angular=[0,0,0];}
+        s.airspeed = len(add(s.velocity, mul(p.wind, -1)));
+        s.aoa = aoa;
+        s.stall = !s.contact && Math.abs(aoa) > .28;
+    }
+}

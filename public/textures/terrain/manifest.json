@@ -1,0 +1,4 @@
+{
+  "ready": false,
+  "description": "Fallback procedural materials are built in. Use npm run assets:fetch to install the optional CC0 textures locally."
+}

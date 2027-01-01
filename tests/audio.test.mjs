@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {soundTargets} from '../.test-build/audio/model.js';
+import {sanitize, defaults} from '../.test-build/core/preferences.js';
+const state={rpm:800,power:0,airspeed:0,velocity:[0,0,0],status:'READY',contact:true,stall:false};
+test('audio idle and power scale with physical RPM',()=>{const a=soundTargets(state,false,1,1),b=soundTargets({...state,rpm:2700,power:1},false,1,1);assert.ok(a.engine>0&&b.engine>a.engine&&b.firingHz>a.firingHz);});
+test('wind disabled, roll and stall follow flight state',()=>{const a=soundTargets({...state,airspeed:25,velocity:[0,0,20]},false,1,1),b=soundTargets({...state,airspeed:40,contact:false,stall:true},false,1,1);assert.ok(a.roll>0&&b.roll===0&&a.wind===0&&b.wind===0&&b.stall>0);});
+test('pause, crash and volume zero mute targets',()=>{for(const t of [soundTargets(state,true,1,1),soundTargets({...state,status:'CRASHED'},false,1,1),soundTargets(state,false,0,0)]) for(const key of ['engine','prop','wind','roll','stall']) assert.equal(t[key],0);});
+test('preferences defaults and bounded values',()=>{assert.deepEqual(sanitize(null),defaults);assert.deepEqual(sanitize({motor:2,ambient:-1,opacity:0,help:false,muted:true}),{motor:1,ambient:0,opacity:.15,help:false,muted:true,quality:"auto"});});
+test('grass roll is louder and brighter than runway; wind remains muted',()=>{const a=soundTargets({...state,surface:'runway',velocity:[0,0,8]},false,1,1),b=soundTargets({...state,surface:'grass',velocity:[0,0,8]},false,1,1);assert.ok(b.roll>a.roll&&b.rollHz>a.rollHz);assert.equal(b.wind,0);});

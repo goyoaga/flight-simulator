@@ -1,0 +1,190 @@
+import * as T from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { ProceduralTerrainProvider } from '../world/terrain';
+import { generateTrees, TreeCollisions } from '../world/trees';
+import { scenery } from '../world/scenery';
+import { FlightPhysics, type FlightState } from '../physics/flight';
+import type { V, Q } from '../physics/math';
+import { FixedClock } from './clock';
+import { Aircraft } from '../aircraft/proxy';
+import { InputManager } from '../input/input';
+import { FlightCamera } from '../camera/follow';
+import { hud } from '../ui/hud';
+import { FlightAudio } from '../audio/flightAudio';
+import { PerformanceMonitor } from '../ui/performance';
+import { graphicsProfiles, QualityGovernor, type GraphicsLevel } from './graphics';
+import { ControlsHelp } from '../ui/controlsHelp';
+import { loadPreferences, savePreferences, type Preferences } from './preferences';
+
+// El bucle visual nunca decide el estado físico de la aeronave.
+export class GameEngine {
+    private scene = new T.Scene();
+    private renderer: T.WebGLRenderer;
+    private camera = new T.PerspectiveCamera(65, 1, .1, 11000);
+    private terrain = new ProceduralTerrainProvider();
+    private physics = new FlightPhysics(this.terrain, undefined, new TreeCollisions(generateTrees(this.terrain)));
+    private clock = new FixedClock();
+    private plane = new Aircraft();
+    private input: InputManager;
+    private view: FlightCamera;
+    private sun: T.DirectionalLight;
+    private audio = new FlightAudio();
+    private help = new ControlsHelp();
+    private preferences = loadPreferences();
+    private performance = new PerformanceMonitor();
+    private governor = new QualityGovernor();
+    private level: GraphicsLevel = 'medium';
+    private landscape: ReturnType<typeof scenery>;
+    private paused = true;
+    private started = false;
+    private last = 0;
+    private previousPosition: V = [...this.physics.state.position];
+    private previousOrientation: Q = [...this.physics.state.orientation];
+
+    constructor(canvas: HTMLCanvasElement) {
+        // Three.js requiere WebGL 2; si falla, main muestra el estado de error.
+        this.renderer = new T.WebGLRenderer({ canvas, antialias: true });
+        this.renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = T.PCFSoftShadowMap;
+        this.renderer.toneMapping = T.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.28;
+        this.renderer.info.autoReset = false;
+        this.scene.background = new T.Color('#a9c5d5');
+        this.scene.fog = new T.FogExp2('#b6cad6', .00014);
+        this.scene.add(new T.HemisphereLight('#d5eaff', '#867a62', 2.0));
+        this.sun = new T.DirectionalLight('#fff0d4', 3.0);
+        this.sun.castShadow = true;
+        this.sun.shadow.mapSize.set(1024, 1024);
+        Object.assign(this.sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 1, far: 400 });
+        this.sun.shadow.camera.updateProjectionMatrix();
+        this.sun.shadow.normalBias = .12;
+        this.sun.shadow.bias = -.00012;
+        this.sun.target = this.plane.root;
+        this.scene.add(this.sun);
+        const sky = new Sky();
+        sky.scale.setScalar(10000);
+        sky.material.uniforms.sunPosition.value.set(-.7, .45, .5);
+        sky.material.uniforms.turbidity.value = 3;
+        sky.material.uniforms.rayleigh.value = 2;
+        this.scene.add(sky);
+        this.landscape = scenery(this.scene, this.terrain, Math.min(8,this.renderer.capabilities.getMaxAnisotropy()));
+        this.applyQuality(this.preferences.quality === "auto" ? "medium" : this.preferences.quality);
+        void this.landscape.loadLocal().then(ready=>{
+            document.getElementById('asset-status')!.textContent=ready?'Texturas CC0 locales · 1K':'Texturas procedurales incluidas';
+        }).catch(error=>console.warn('Terrain fallback',error));
+        this.scene.add(this.plane.root);
+        this.scene.updateMatrixWorld(true);
+        this.view = new FlightCamera(this.camera, this.terrain, canvas);
+        this.input = new InputManager(key => {
+            if (key === 'KeyF' && !this.paused) this.input.controls.flaps = (this.input.controls.flaps + 1) % 3;
+            if (key === 'F3') this.performance.toggle();
+            if (key === 'KeyC') this.view.toggle();
+            if (key === 'Escape' && this.started && this.physics.state.status !== 'CRASHED') this.pause(!this.paused);
+        });
+        const resize = () => {
+            this.renderer.setSize(innerWidth, innerHeight, false);
+            this.camera.aspect = innerWidth / innerHeight;
+            this.camera.updateProjectionMatrix();
+        };
+        window.addEventListener('resize', resize);
+        resize();
+        window.addEventListener('blur', () => { if (this.started) this.pause(true); });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && this.started) this.pause(true);
+        });
+        // Se crea un único bucle. Reiniciar no añade listeners ni bucles.
+        this.renderer.setAnimationLoop(time => this.frame(time));
+    }
+
+    private capturePose() {
+        this.previousPosition = [...this.physics.state.position];
+        this.previousOrientation = [...this.physics.state.orientation];
+    }
+    private frame(time: number) {
+        const dt = Math.min(.1, Math.max(0, (time - this.last) / 1000));
+        this.last = time;
+        let alpha = 1;
+        if (!this.paused) {
+            alpha = this.clock.advance(dt, step => {
+                this.capturePose();
+                this.physics.step(step, this.input.read(step));
+            });
+            if (this.physics.state.status === 'CRASHED') {
+                this.pause(true);
+                alpha = 1;
+                document.getElementById('message')!.textContent = this.physics.state.reason;
+            }
+        }
+        const s = this.physics.state;
+        // Interpolación exclusivamente visual entre los dos últimos pasos físicos.
+        const position = new T.Vector3(...this.previousPosition).lerp(new T.Vector3(...s.position), alpha).toArray() as V;
+        const orientation = new T.Quaternion(...this.previousOrientation).slerp(new T.Quaternion(...s.orientation), alpha).toArray() as Q;
+        const pose: FlightState = { ...s, position, orientation };
+        this.plane.update(pose, this.input.controls, this.paused ? 0 : dt);
+        this.plane.root.visible = !this.view.first;
+        this.view.update(pose, dt);
+        this.sun.position.copy(this.plane.root.position).add(new T.Vector3(-140, 90, 100));
+        hud(s);
+        this.audio.update(s, this.paused);
+        this.help.update(this.input.keys, this.started && !this.paused && this.preferences.help, this.preferences.opacity);
+        this.camera.updateMatrixWorld();
+        this.landscape.update(this.paused ? 0 : dt,this.camera);
+        this.renderer.info.reset();
+        this.renderer.render(this.scene, this.camera);
+        const seconds=this.performance.update(time,this.renderer,this.level);
+        if(seconds!==null && this.started && !this.paused && this.preferences.quality==='auto'){
+            const next=this.governor.sample(this.performance.fps,seconds);
+            if(next!==this.level)this.applyQuality(next);
+        }
+    }
+    private applyQuality(level:GraphicsLevel){
+        const p=graphicsProfiles[level];this.level=level;
+        this.renderer.setPixelRatio(Math.min(devicePixelRatio,p.pixelRatio));
+        this.renderer.setSize(innerWidth,innerHeight,false);
+        this.renderer.shadowMap.enabled=p.shadow>0;
+        if(p.shadow && this.sun.shadow.mapSize.x!==p.shadow){
+            this.sun.shadow.map?.dispose();this.sun.shadow.map=null;
+            this.sun.shadow.mapSize.set(p.shadow,p.shadow);
+        }
+        this.landscape.setQuality(p);
+        document.getElementById('quality-status')!.textContent=`Perfil activo: ${level==='high'?'alto':level==='medium'?'medio':'bajo'}`;
+    }
+    togglePerformance(){this.performance.toggle();this.focus();}
+    start() { this.started = true; this.pause(false); }
+    get settings() { return {...this.preferences}; }
+    configure(p: Partial<Preferences>) {
+        const qualityChanged=p.quality!==undefined && p.quality!==this.preferences.quality;
+        this.preferences = {...this.preferences,...p};
+        if(qualityChanged){const q=this.preferences.quality==='auto'?'medium':this.preferences.quality;this.governor.reset(q);this.applyQuality(q);}
+        savePreferences(this.preferences);
+        this.audio.setLevels(this.preferences.motor,this.preferences.ambient,this.preferences.muted);
+    }
+    pause(v: boolean) {
+        if (!v && this.physics.state.status === 'CRASHED') return;
+        this.paused = v;
+        this.clock.reset();
+        this.performance.reset();
+        this.governor.reset(this.level);
+        this.capturePose();
+        this.input.clear();
+        document.getElementById('menu')!.hidden = !v;
+        document.getElementById('resume')!.hidden = !this.started || this.physics.state.status === 'CRASHED';
+        document.getElementById('start')!.hidden = this.started;
+        this.audio.setLevels(this.preferences.motor,this.preferences.ambient,this.preferences.muted);
+        if (!v) { void this.audio.unlock(); this.focus(); }
+        else this.audio.update(this.physics.state,true);
+    }
+    restart() {
+        this.physics.reset();
+        this.audio.reset();
+        this.capturePose();
+        this.input.reset();
+        this.view.reset();
+        this.plane.resetVisual();
+        document.getElementById('message')!.textContent = '';
+        this.start();
+    }
+    focus() { if (!this.paused) this.renderer.domElement.focus(); }
+    toggleCamera() { this.view.toggle(); this.focus(); }
+}

@@ -1,0 +1,9 @@
+{
+  "mass": 680,
+  "wingArea": 16.5,
+  "thrust": 3000,
+  "gravity": 9.81,
+  "density": 1.225,
+  "clearance": 1.25,
+  "wind": [0, 0, 0]
+}
