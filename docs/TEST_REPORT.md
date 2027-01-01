@@ -138,3 +138,27 @@ AC02, AC09, AC14, AC15, AC17: implementación gráfica parcial/validación pendi
 Protocolo: instalar dependencias, ejecutar tests, opcional instalar texturas, ejecutar Vite, verificar calidad Alta/Media/Baja/Auto y estado de texturas, F3, vuelo alrededor del lago, rodaje/aterrizaje, colisión con árbol, diez reinicios, recarga, build y subruta. Registrar GPU, navegador, resolución y FPS. No publicar en PRO.
 
 - Comprobación adicional: sintaxis/transpilación de los 26 módulos TypeScript sin dependencias externas (sin errores de sintaxis), sintaxis del instalador y correspondencia de identificadores DOM literales. Esto no sustituye el tipado con Three.js ni el build integral.
+
+## G0 local
+
+2027-01-01 · Codex · v0.4.0 local 4645872, código idéntico a main 90e77c5 · Windows x64 10.0.26300, Intel i3-1115G4, Intel UHD ANGLE D3D11, Chrome headless 159.0.8154.113, WebGL2, DPR 1, 1280 × 720, valle procedural. Node 24.22.1, npm 12.2.1, Python 3.14.2. npm ls --depth=0 coincide con package.json y lockfile v3, Three y tipos 0.180.0, TS 5.9.3 y Vite 6.4.1. No se reinstaló ni regeneró el lockfile. No se realizó auditoría remota de vulnerabilidades.
+
+|Caso y comprobación esperada|Resultado observado|
+|---|---|
+|AC01/17 compilar y cargar recursos relativos|PASS local. [npm test](evidence-g0/test.txt) 26/26, [npm run build](evidence-g0/build.txt) 34 módulos. npm run dev -- --port 5187 --strictPort arrancó en 573 ms. Las peticiones externas al proceso aislado agotaron tiempo. Repetición mediante createServer y preview de Vite en el mismo proceso, HTTP 200 para raíz, módulo principal y manifest. Copia de dist bajo /bush/ con servidor estático Python en loopback, HTML, JS, CSS y manifest 200, recarga 304/200. Dos 404 de favicon.ico, sin excepciones JS ni errores de shader observados. Hostinger NOT RUN.|
+|AC02–05/09–11/14 arranque, mandos, ascenso, pausa y persistencia|PASS parcial. [Registro](evidence-g0/browser.txt). Activar inicio, F3, cambiar perfiles, C dos veces, F, PageUp hasta leer 39 kt, S un segundo y observar tras tres segundos. De 0 kt y 175 ft a 58 kt y 195 ft en el HUD, flaps 15°. Escape abrió menú. Diez reinicios con pausa, final 0 kt, potencia y flaps a cero, 800 RPM. Medio persistió tras recarga. Sin conteo de listeners ni ensayo de foco, virajes o circuito. Cabina analógica pendiente.|
+|AC06–08 pérdida, contacto y accidentes|PASS de regresiones automatizadas para curva CL, contacto sembrado, freno, cola, agua y árboles. NOT RUN recuperación pilotada, circuito completo, edificios y contacto en LEIS.|
+|AC12 audio por gesto y silencio de viento|PASS parcial. Web Audio pasó de suspended a running a 48 kHz tras gesto automatizado. Pruebas de objetivos de mezcla correctas. Chrome arrancó con salida silenciada, escucha NOT RUN.|
+|AC13/16 táctil y licencias|Dispositivo móvil NOT RUN. Inventario parcial, manifest ready false, sin ejecución del instalador de texturas.|
+|AC15 medir tiempos y carga|PASS de muestra estacionaria, sin aceptación global. Datos siguientes. GEO01 parcial, GEO02–10 NOT RUN.|
+
+Cámara exterior inmóvil en pista. Cada selección se estabilizó 2 s y se tomaron 240 intervalos requestAnimationFrame durante 4 s. Mediana 16,7 ms (59,9 FPS por inversa) en todos. F3 es una ventana independiente. Las cuentas de geometrías y texturas no son bytes de VRAM.
+
+|Selección|Buffer|p95 ms|FPS F3|Triángulos|Llamadas|Geometrías / texturas|
+|---|---|---:|---:|---:|---:|---:|
+|Auto en Medio|1280×720|17,0|60|573344|348|118 / 11|
+|Bajo|1088×612|17,0|60|510956|274|118 / 11|
+|Alto|1280×720|16,9|60|1288546|560|118 / 12|
+|Medio|1280×720|16,9|59|601944|348|118 / 12|
+
+Repetir con misma ruta, equipo y perfil, ventana larga para Auto y medición de memoria, tirones y transferencia durante streaming. [Auditoría y capturas](AUDIT_LEIS.md).

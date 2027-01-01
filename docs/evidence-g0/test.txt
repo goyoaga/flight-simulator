@@ -1,0 +1,36 @@
+npm notice run bush-flight@0.4.0 test
+npm notice run tsc -p tsconfig.test.json && node --test tests/*.test.mjs
+✔ audio idle and power scale with physical RPM (2.7506ms)
+✔ wind disabled, roll and stall follow flight state (0.2628ms)
+✔ pause, crash and volume zero mute targets (0.4031ms)
+✔ preferences defaults and bounded values (1.1932ms)
+✔ grass roll is louder and brighter than runway; wind remains muted (0.2375ms)
+✔ quality preference validates and profiles differ in rendering budgets (2.776ms)
+✔ automatic graphics adapts only to sustained performance and holds after demotion (0.704ms)
+✔ periodic texture noise is continuous over repeated tile edges (0.554ms)
+✔ generated PBR data is deterministic, opaque and differentiated by material (12.7242ms)
+✔ render grid retains the original collision heights and normals across sectors (1139.2507ms)
+✔ terrain deterministic, runway flat and lake wet (1.7351ms)
+✔ idle remains finite and stationary (130.37ms)
+✔ post-stall lift decreases (0.223ms)
+✔ accelerate and take off with physical forces (78.52ms)
+✔ water contact and restart (0.6002ms)
+✔ fixed clock independent of render frequency (182.9871ms)
+✔ gentle contact on runway and braking from seeded approach (89.4716ms)
+✔ ten resets restore complete physical state (202.6861ms)
+✔ invalid configuration rejected (2.9254ms)
+✔ saturating commands prevents invalid power and flaps (11.5838ms)
+✔ wheel support follows tail-down and banked attitudes on runway and grass (5.2669ms)
+✔ tail settles after touchdown without sinking on grass (284.3247ms)
+✔ brake holds on a 15 degree grassy slope facing uphill for 25 seconds (23.8908ms)
+✔ tree collision shares deterministic rendered placement and stops flight (335.2688ms)
+✔ grass and runway have different rolling resistance (49.0176ms)
+✔ touchdown counter persists across physics steps and resets (6.7966ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1619.7627

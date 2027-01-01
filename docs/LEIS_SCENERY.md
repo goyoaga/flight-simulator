@@ -23,3 +23,7 @@ Máximo detalle en pista y entorno inmediato; resolución decreciente hacia mont
 
 ## Validación
 Comparar capturas georreferenciadas y perfiles de terreno con fuentes; verificar escala y orientación, posición de pista y referencias; probar aproximación desde ambos sentidos disponibles en el escenario, contacto, rodaje y regreso. Pilotos juzgan reconocimiento, no certificación. Registrar discrepancias con fotos autorizadas y ubicaciones aproximadas.
+
+## Contraste documental del 01-01-2027
+
+Consultar [ficha de G1](AUDIT_LEIS.md#ficha-y-procedencia) y [extensiones](AUDIT_LEIS.md#extensión-propuesta-y-reproducible). Identificación, punto publicado, designadores magnéticos, dimensiones, superficie y elevación documentados. Siguen abiertos los umbrales, azimut verdadero, perfiles, datum de detalle, huellas y cobertura. No se ha situado la pista en el motor.

@@ -60,3 +60,8 @@ Tras feedback v0.3.0: se mantiene viento a cero; fricción diferenciada y freno 
 | ADR-LEIS-08 | Pendiente | Modelo GLB definitivo, cabina, audio real, métricas y beta. |
 
 Feedback v0.4.0: al propietario le gusta el progreso pero considera necesario un salto de calidad y un entorno reconocible. Las capturas muestran proxy amarillo, construcciones y vegetación simplificadas; no acreditan FPS ni precisión geográfica. Las características exactas de LEIS no han sido verificadas en esta entrega. No se modificó código. Revisar las decisiones históricas en auditoría sin reescribirlas retroactivamente.
+
+## 2027-01-01 · Auditoría G0
+
+- ADR-LEIS-09. El propietario solicita copia en GitHub con main, pre y dev. Base portable en main y pre, auditoría en dev. Referencia original v0.4.0 privada local. No implica autorización de despliegue. I006 superada para pruebas y build en esta máquina.
+- ADR-LEIS-10. [Auditoría](AUDIT_LEIS.md) registra punto y dimensiones publicados. Se mantiene la pista del valle. No inferir rumbo verdadero de los designadores. ADR-LEIS-04 y 05 siguen pendientes de G1. Ninguna ampliación de presupuesto aprobada.

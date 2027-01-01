@@ -39,3 +39,9 @@ Pendientes de la misma especificación maestra:
 - P0: validar build y ejecución WebGL real; detectar errores de shader, comprobar opción Alto/Medio/Bajo/Auto, persistencia, sombras, reflejo, costuras y pérdida de rendimiento. Verificar que el instalador obtiene los nueve JPEG y que el modo estático y la subruta funcionan.
 - P1: modelo GLB de aeronave verificado y autorizado; vegetación natural de activos reales, LOD geométrico de terreno sin costuras, materiales/orillas avanzados, caminos y colisiones con edificios, mapa, límites y aviso de retorno, cabina analógica, controles táctiles, partículas, suspensión independiente y optimización por perfiles. No se eliminan requisitos.
 - P2: grabaciones reales con licencias adecuadas (audio sintetizado aprobado provisionalmente), más escenarios y geografía real sólo tras MVP y autorización de alcance.
+
+## 2027-01-01 · Tras G0
+
+- P0 · Propietario y desarrollo. Resolver [G1](AUDIT_LEIS.md) antes de incorporar datos. Verificar por hoja CNIG cobertura, licencia individual, vigencia, datum, NoData, tamaño y resolución. GDAL no disponible en PATH. Acordar tolerancias, umbrales, eje y silueta lejana.
+- P0 · Desarrollo tras G1. Ensayo MDT 2 × 2 km, pose y colisión comunes, continuidad de bordes y fallos de carga. Repetir regresiones, medir trayecto sostenido con p95 y memoria, completar circuito, contacto, escucha y pérdidas de foco.
+- P1 · Revisar favicon 404, coste de Alto, aviso de chunk y licencias transitivas. Mantener pendientes de v0.4.0, incluidos móvil, cabina, accesos, edificios y validación de pilotos. [Resultados locales](TEST_REPORT.md#g0-local).
