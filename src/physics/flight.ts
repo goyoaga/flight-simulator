@@ -37,8 +37,11 @@ export class FlightPhysics {
     state: FlightState;
     constructor(readonly terrain: TerrainProvider, readonly p: AircraftParameters = defaults, readonly obstacles?: TreeCollisions) { this.state = this.initial(); }
     private initial(): FlightState {
-        const r = this.terrain.runway, orientation = axis([1,0,0], restingPitch);
-        const position: V = [r.x, 0, r.z + r.length / 2 - 18];
+        const r = this.terrain.runway, heading = r.heading ?? 0;
+        const pitch = axis([1,0,0], restingPitch);
+        const orientation = heading ? qm(axis([0,1,0], -heading), pitch) : pitch;
+        const fromCenter = r.length / 2 - 18;
+        const position: V = [r.x - Math.sin(heading)*fromCenter, 0, r.z + Math.cos(heading)*fromCenter];
         position[1] = supportHeight(this.terrain, position, orientation, this.p.clearance).height;
         return { position, velocity: [0, 0, 0], orientation, angular: [0, 0, 0], power: 0, rpm: 800, flaps: 0, brake: false, status: 'READY', airspeed: 0, aoa: 0, stall: false, contact: true, reason: '', surface: 'runway', touchdownCount: 0, touchdownSpeed: 0 };
     }

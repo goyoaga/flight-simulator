@@ -1,0 +1,4 @@
+*.bin binary
+*.jpg binary
+*.cmd text eol=crlf
+public/scenarios/leis/manifest.json text eol=lf

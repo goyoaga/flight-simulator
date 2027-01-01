@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "crs": "EPSG:25831",
+  "origin": [
+    489805,
+    4392495
+  ],
+  "vertical": "PNOA orthometric (EGM08 reference)",
+  "metresPerUnit": 0.02,
+  "attribution": "Obra derivada de PNOA y MDT 2027-01-01 CC BY 4.0 scne.es",
+  "assets": {
+    "near.bin": {
+      "bytes": 2004002,
+      "sha256": "22902f7040ede0f5d36204e9242080cb97a0c40dc5537932d7e26a3b1a174f0f"
+    },
+    "far.bin": {
+      "bytes": 502002,
+      "sha256": "e3b542abdf23848e70d2e17e33ad54ce0d00f6b1e0b3e58b7d0193494bc921f4"
+    },
+    "photo.jpg": {
+      "bytes": 3325487,
+      "sha256": "30abf443a8f20c3e8d81dc5d5aef0ab530fa84318f2ee5c479903c6143c146b5"
+    },
+    "region.jpg": {
+      "bytes": 1886834,
+      "sha256": "a9bd4b5270270439989c8c438d437cb63d0ea801e73272a4d70bb910a226b231"
+    }
+  }
+}

@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { GeographicTerrainProvider, HeightGrid, toLocal, toUTM } from '../.test-build/world/geographic.js';
+import { FlightPhysics, neutral } from '../.test-build/physics/flight.js';
+import { FixedClock } from '../.test-build/core/clock.js';
+import { rotate } from '../.test-build/physics/math.js';
+import { supportHeight } from '../.test-build/physics/gear.js';
+
+const read = file => readFileSync('public/scenarios/leis/'+file);
+const terrain = new GeographicTerrainProvider(read('near.bin').buffer,read('far.bin').buffer);
+test('LEIS pack integrity, missing data and bounds',()=>{
+    for(const [name,entry] of Object.entries(JSON.parse(read('manifest.json')).assets)){
+        assert.equal(read(name).length,entry.bytes);
+        assert.equal(createHash('sha256').update(read(name)).digest('hex'),entry.sha256);
+    }
+    assert.throws(()=>new HeightGrid(1,1,new ArrayBuffer(17)));
+    assert.throws(()=>new HeightGrid(1,1,new Uint16Array(9).fill(65535).buffer));
+    assert.throws(()=>terrain.height(10001,0));
+    assert.throws(()=>terrain.height(NaN,0));
+});
+test('LEIS north, round trip, control height and all four seams',()=>{
+    const {x,z}=toLocal(489545,4392450);
+    assert.deepEqual({x,z},{x:-260,z:45});
+    assert.deepEqual(toUTM(x,z),{east:489545,north:4392450});
+    assert.ok(toLocal(489805,4392500).z<0);
+    assert.ok(Math.abs(terrain.height(0,0)-103.59613)<.011);
+    for(let i=-1000;i<=1000;i+=1) for(const [a,b] of [[1000,i],[-1000,i],[i,1000],[i,-1000]]){
+        assert.ok(Math.abs(terrain.near.height(a,b)-terrain.far.height(a,b))<1e-8);
+    }
+});
+test('LEIS runway axis, stationary contact and reset',()=>{
+    const p=new FlightPhysics(terrain), initial=structuredClone(p.state);
+    const [x,,z]=initial.position;
+    const [dx,,dz]=rotate(initial.orientation,[0,0,-1]);
+    assert.ok(dx>0 && dz<0);
+    assert.equal(terrain.surface(x,z),'runway');
+    assert.equal(terrain.surface(x-12*dz,z+12*dx),'grass');
+    for(let i=0;i<1200;i++) p.step(1/120,neutral());
+    assert.ok(p.state.airspeed<.01);
+    assert.equal(p.state.status,'READY');
+    assert.equal(p.state.position[1],supportHeight(terrain,p.state.position,p.state.orientation).height);
+    p.reset();
+    assert.deepEqual(p.state,initial);
+});
+test('LEIS takeoff on the strip and 30/60 Hz replay',()=>{
+    function run(fps){
+        const p=new FlightPhysics(terrain), clock=new FixedClock();
+        let i=0, liftoff=false;
+        for(let frame=0;frame<fps*11;frame++) clock.advance(1/fps,dt=>{
+            i++;
+            p.step(dt,{...neutral(),power:Math.min(1,i*.35/120),flaps:1,pitch:i>810&&i<=930?1:0});
+            if(!liftoff && p.state.status==='AIRBORNE'){
+                const [x,,z]=p.state.position;
+                assert.equal(terrain.surface(x,z),'runway');
+                liftoff=true;
+            }
+        });
+        assert.ok(liftoff);
+        assert.equal(p.state.status,'AIRBORNE');
+        return p.state;
+    }
+    assert.deepEqual(run(30),run(60));
+});

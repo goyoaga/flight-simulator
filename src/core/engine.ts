@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { ProceduralTerrainProvider } from '../world/terrain';
+import { leisScenery, type LeisPack } from '../world/leis';
+import { ProceduralTerrainProvider, type TerrainProvider } from '../world/terrain';
 import { generateTrees, TreeCollisions } from '../world/trees';
 import { scenery } from '../world/scenery';
 import { FlightPhysics, type FlightState } from '../physics/flight';
@@ -21,8 +22,9 @@ export class GameEngine {
     private scene = new T.Scene();
     private renderer: T.WebGLRenderer;
     private camera = new T.PerspectiveCamera(65, 1, .1, 11000);
-    private terrain = new ProceduralTerrainProvider();
-    private physics = new FlightPhysics(this.terrain, undefined, new TreeCollisions(generateTrees(this.terrain)));
+    private terrain:TerrainProvider;
+    private physics:FlightPhysics;
+    private atLimit=false;
     private clock = new FixedClock();
     private plane = new Aircraft();
     private input: InputManager;
@@ -38,10 +40,18 @@ export class GameEngine {
     private paused = true;
     private started = false;
     private last = 0;
-    private previousPosition: V = [...this.physics.state.position];
-    private previousOrientation: Q = [...this.physics.state.orientation];
+    private previousPosition!: V;
+    private previousOrientation!: Q;
 
-    constructor(canvas: HTMLCanvasElement) {
+    constructor(canvas: HTMLCanvasElement, private pack?:LeisPack) {
+        this.terrain=pack?.terrain ?? new ProceduralTerrainProvider();
+        this.physics=new FlightPhysics(this.terrain,undefined,
+            pack ? undefined : new TreeCollisions(generateTrees(this.terrain)));
+        this.capturePose();
+        if(pack) {
+            this.camera.far=24000;
+            this.camera.updateProjectionMatrix();
+        }
         // Three.js requiere WebGL 2; si falla, main muestra el estado de error.
         this.renderer = new T.WebGLRenderer({ canvas, antialias: true });
         this.renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
@@ -51,7 +61,7 @@ export class GameEngine {
         this.renderer.toneMappingExposure = 1.28;
         this.renderer.info.autoReset = false;
         this.scene.background = new T.Color('#a9c5d5');
-        this.scene.fog = new T.FogExp2('#b6cad6', .00014);
+        this.scene.fog = new T.FogExp2('#b6cad6', pack ? .000105 : .00014);
         this.scene.add(new T.HemisphereLight('#d5eaff', '#867a62', 2.0));
         this.sun = new T.DirectionalLight('#fff0d4', 3.0);
         this.sun.castShadow = true;
@@ -68,10 +78,12 @@ export class GameEngine {
         sky.material.uniforms.turbidity.value = 3;
         sky.material.uniforms.rayleigh.value = 2;
         this.scene.add(sky);
-        this.landscape = scenery(this.scene, this.terrain, Math.min(8,this.renderer.capabilities.getMaxAnisotropy()));
+        const anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+        this.landscape = pack ? leisScenery(this.scene,pack,anisotropy)
+            : scenery(this.scene, this.terrain as ProceduralTerrainProvider, anisotropy);
         this.applyQuality(this.preferences.quality === "auto" ? "medium" : this.preferences.quality);
         void this.landscape.loadLocal().then(ready=>{
-            document.getElementById('asset-status')!.textContent=ready?'Texturas CC0 locales · 1K':'Texturas procedurales incluidas';
+            document.getElementById('asset-status')!.textContent=pack?'PNOA · Binissalem':ready?'Texturas CC0 locales · 1K':'Texturas procedurales incluidas';
         }).catch(error=>console.warn('Terrain fallback',error));
         this.scene.add(this.plane.root);
         this.scene.updateMatrixWorld(true);
@@ -107,10 +119,17 @@ export class GameEngine {
         let alpha = 1;
         if (!this.paused) {
             alpha = this.clock.advance(dt, step => {
+                if(this.atLimit) return;
                 this.capturePose();
                 this.physics.step(step, this.input.read(step));
+                const [x,,z]=this.physics.state.position;
+                this.atLimit=!!this.pack && Math.max(Math.abs(x),Math.abs(z))>=this.terrain.bounds-100;
             });
-            if (this.physics.state.status === 'CRASHED') {
+            if(this.atLimit){
+                this.pause(true);
+                alpha=1;
+                document.getElementById('message')!.textContent='Fin del terreno disponible. Reinicia en pista o cambia al valle.';
+            } else if (this.physics.state.status === 'CRASHED') {
                 this.pause(true);
                 alpha = 1;
                 document.getElementById('message')!.textContent = this.physics.state.reason;
@@ -125,7 +144,7 @@ export class GameEngine {
         this.plane.root.visible = !this.view.first;
         this.view.update(pose, dt);
         this.sun.position.copy(this.plane.root.position).add(new T.Vector3(-140, 90, 100));
-        hud(s);
+        hud(s, this.pack ? this.terrain.bounds-1000 : 2800);
         this.audio.update(s, this.paused);
         this.help.update(this.input.keys, this.started && !this.paused && this.preferences.help, this.preferences.opacity);
         this.camera.updateMatrixWorld();
@@ -161,7 +180,7 @@ export class GameEngine {
         this.audio.setLevels(this.preferences.motor,this.preferences.ambient,this.preferences.muted);
     }
     pause(v: boolean) {
-        if (!v && this.physics.state.status === 'CRASHED') return;
+        if (!v && (this.atLimit || this.physics.state.status === 'CRASHED')) return;
         this.paused = v;
         this.clock.reset();
         this.performance.reset();
@@ -169,13 +188,14 @@ export class GameEngine {
         this.capturePose();
         this.input.clear();
         document.getElementById('menu')!.hidden = !v;
-        document.getElementById('resume')!.hidden = !this.started || this.physics.state.status === 'CRASHED';
+        document.getElementById('resume')!.hidden = this.atLimit || !this.started || this.physics.state.status === 'CRASHED';
         document.getElementById('start')!.hidden = this.started;
         this.audio.setLevels(this.preferences.motor,this.preferences.ambient,this.preferences.muted);
         if (!v) { void this.audio.unlock(); this.focus(); }
         else this.audio.update(this.physics.state,true);
     }
     restart() {
+        this.atLimit=false;
         this.physics.reset();
         this.audio.reset();
         this.capturePose();

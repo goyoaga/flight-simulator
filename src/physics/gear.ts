@@ -18,7 +18,7 @@ export function supportHeight(terrain: TerrainProvider, position: V, orientation
         const surface = terrain.surface(x, z);
         // Vertical extent of a rotated cylinder, including its half width.
         const extent = scale * (wheel.radius * Math.sqrt(Math.max(0, 1 - axle[1] ** 2)) + wheel.halfWidth * Math.abs(axle[1]));
-        const ground = Math.max(terrain.height(x,z), surface === 'water' ? terrain.lakeLevel : -Infinity) + (surface === 'runway' ? .04 : 0);
+        const ground = Math.max(terrain.height(x,z), surface === 'water' ? terrain.lakeLevel : -Infinity) + (surface === 'runway' ? terrain.runway.offset ?? .04 : 0);
         const support = ground - offset[1] + extent;
         if (support > height + 1e-6) { height = support; water = surface === 'water'; }
         else if (Math.abs(support-height) <= 1e-6 && surface === 'water') water = true;

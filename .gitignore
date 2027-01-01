@@ -3,3 +3,4 @@ dist/
 .test-build/
 
 .preview/
+.geo-cache/

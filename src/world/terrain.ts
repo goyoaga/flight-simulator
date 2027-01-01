@@ -11,6 +11,8 @@ export interface TerrainProvider {
         width: number;
         length: number;
         elevation: number;
+        heading?: number; // Grid radians clockwise from -Z
+        offset?: number; // Extra thickness of procedural strip
     };
     readonly lakeLevel: number;
 }
