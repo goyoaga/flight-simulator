@@ -55,12 +55,13 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
             ctx.fillStyle='#302b25';ctx.fillRect(0,0,1024,96);
             ctx.fillStyle='#e6af54';ctx.font='bold 80px sans-serif';ctx.textAlign='center';
             ctx.fillText('AERÒDROM DE BINISSALEM',512,78,990);
-            const outer=span(0,.5),inner=span(.0625,.5);
-            const forward=new T.Vector3(inner[0]-outer[0],0,inner[2]-outer[2]).normalize();
+            const outer=span(0,.5);
+            const edge=ring[1], start=ring[0];
+            const outward=new T.Vector3((edge.z-start.z)*sign,0,(start.x-edge.x)*sign).normalize();
             const face=new T.PlaneGeometry(16.8,.52);
             signMesh=new T.Mesh(face,new T.MeshStandardMaterial({map:new T.CanvasTexture(label),side:T.DoubleSide}));
-            signMesh.position.set(outer[0]-forward.x*.07,eave-.23,outer[2]-forward.z*.07);
-            signMesh.rotation.y=Math.atan2(-forward.x,-forward.z);
+            signMesh.position.set(outer[0]+outward.x*.09,eave-.23,outer[2]+outward.z*.09);
+            signMesh.rotation.y=Math.atan2(outward.x,outward.z);
         }
     } else {
         for(const [a,b,c] of T.ShapeUtils.triangulateShape(contour,[]))
@@ -76,10 +77,10 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
         }
         if(hangar && i===0){
             // Open runway-facing end, with sliding doors parked at the jambs.
-            panel(0,1.35,base,eave,0,0x646560);
-            panel(length-1.35,length,base,eave,0,0x65655e);
+            panel(0,.65,base,eave,0,0x646560);
+            panel(length-.65,length,base,eave,0,0x65655e);
             panel(0,length,eave-.52,eave,0,0x413c34);
-            panel(0,length,base,eave,-8,0x393631);
+            panel(0,length,base,eave,-20,0x393631);
             // Separate weathered steel plates conform to the apron grade.
             function deck(u:number,d:number):Vertex{
                 const p=point(u,0,d);
@@ -87,10 +88,14 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
                 return p;
             }
             const finish=[0x817766,0x726f66,0x908679,0x797267];
-            for(let col=0;col<6;col++)for(let row=0;row<8;row++){
-                const l=length*col/6+.025,r=length*(col+1)/6-.025;
+            for(let row=0;row<8;row++){
+                const width=row<4?3.2:7.2;
+                const cols=row<4?2:4;
+                for(let col=0;col<cols;col++){
+                const l=(length-width)/2+width*col/cols+.025,r=(length-width)/2+width*(col+1)/cols-.025;
                 const near=row*2+.025,far=(row+1)*2-.025;
                 quad(deck(l,near),deck(r,near),deck(r,far),deck(l,far),finish[(col+3*row)%4]);
+                }
             }
             continue;
         }

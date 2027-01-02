@@ -205,7 +205,8 @@ export class GameEngine {
         this.view.reset();
         if(inspect){
             this.view.first=false;
-            this.view.orbit=.82;
+            this.view.distance=33;
+            this.view.orbit=2.53;
             this.view.tilt=.18;
         }
         this.plane.resetVisual();
