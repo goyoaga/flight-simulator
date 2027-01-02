@@ -1,3 +1,4 @@
+import { interior } from './interior';
 import * as T from 'three';
 import { surfaceMaps } from '../environment/terrainMaterials';
 import { GeographicTerrainProvider } from './geographic';
@@ -48,6 +49,7 @@ export type LeisPack=Awaited<ReturnType<typeof loadLEIS>>;
 
 export function leisScenery(scene:T.Scene, pack:LeisPack, anisotropy:number) {
     const {terrain,photo,region}=pack;
+    scene.add(interior(terrain));
     for(const b of pack.obstacles.buildings) scene.add(buildingMesh(b,terrain));
     // Tree centres follow the access lane visible on the local 2 km orthophoto.
     const treesPerSide=21;

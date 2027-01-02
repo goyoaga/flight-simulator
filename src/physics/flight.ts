@@ -10,6 +10,7 @@ interface Obstacles {
 export interface Spawn { x:number; z:number; heading:number }
 import type { Surface, TerrainProvider } from '../world/terrain.js';
 export interface Controls {
+    tow?: number;
     pitch: number;
     roll: number;
     yaw: number;
@@ -76,11 +77,18 @@ export class FlightPhysics {
         const pressure = .5 * p.density * speed * speed;
         const airflow = unit(air);
         const lift = unit(cross(right, airflow));
-        let force = add(add(mul(f, p.thrust * s.power), [0, -p.mass * p.gravity, 0]), add(mul(lift, pressure * p.wingArea * cl), mul(airflow, -pressure * p.wingArea * cd)));
+        // Simulated propeller thrust falls as forward speed rises.
+        const thrust=this.noseWheel ? p.thrust / (1 + Math.max(0,speed-31)*.085) : p.thrust;
+        let force = add(add(mul(f, thrust * s.power), [0, -p.mass * p.gravity, 0]), add(mul(lift, pressure * p.wingArea * cl), mul(airflow, -pressure * p.wingArea * cd)));
         force = add(force, mul(right, -dot(air, right) * Math.max(20, speed * 8)));
         const authority = clamp(speed / 23, 0, 1.4);
         const bank = right[1];
         const target: V = [c.pitch * .68 * authority - aoa * .9 * authority, -c.yaw * .45 * authority + bank * .35 * authority, -c.roll * .85 * authority - bank * .25];
+        if(this.noseWheel && !s.contact){
+            const trim=clamp((p.mass*p.gravity/(Math.max(1,pressure)*p.wingArea)-.24)/4.8-.035*c.flaps,-.12,.15);
+            const path=Math.atan2(air[1],Math.hypot(air[0],air[2]));
+            target[0]=authority*(.62*c.pitch+1.6*(trim-aoa)-.65*(path+.085*Math.max(0,1-s.power/.3)));
+        }
         if (s.contact) {
             const rollingSpeed = dot(s.velocity, f);
             const wheelbase = this.noseWheel ? a22.wheelbase : 3.85;
@@ -120,6 +128,13 @@ export class FlightPhysics {
             force=add(force,friction);
             const lateral=unit(add(right,mul(normal,-dot(right,normal))));
             if(hs>.05) force=add(force,mul(lateral,-dot(tangent,lateral)*p.mass*3));
+        }
+        // Manual ground handling at idle, limited to walking speed.
+        if(s.contact && input.tow && !c.brake && c.power===0 && s.power<.02 && len(s.velocity)<1.6){
+            const normal=this.terrain.normal(s.position[0],s.position[2]);
+            const direction=unit(add(f,mul(normal,-dot(f,normal))));
+            const desired=mul(direction,clamp(input.tow,-1,1)*1.15);
+            force=mul(add(desired,mul(s.velocity,-1)),p.mass*4);
         }
         const was = s.contact;
         s.velocity = add(s.velocity, mul(force, dt / p.mass));

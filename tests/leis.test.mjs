@@ -130,3 +130,37 @@ test('A-22LS parked dimensions, taxi, rotation and touchdown',()=>{
     assert.ok(p.state.airspeed<.1);
     assert.notEqual(p.state.status,'CRASHED');
 });
+
+import { bay, local, world, fixtures, parked } from '../.test-build/world/hangar.js';
+test('A-22LS clears lintel both ways and stops short of stored aircraft',()=>{
+    const obstacles=new BuildingCollisions(buildFootprints(terrain));
+    const p=new FlightPhysics(terrain,undefined,obstacles,true);
+    p.reset(apron);
+    for(const tow of [-1,1]){
+        for(let i=0;i<1300;i++)p.step(1/120,{...neutral(),tow});
+        assert.equal(p.state.status,'GROUND');
+        const [x,,z]=p.state.position;
+        assert.ok(tow<0 ? local(x,z).d>4 : local(x,z).d< -7);
+    }
+    for(const item of [...fixtures,...parked]){
+        const {x,z}=world(item.x,item.d);
+        assert.ok(obstacles.hits([x,105.5,z],[0,0,0,1],true),JSON.stringify(item));
+    }
+    p.reset(bay);
+    for(let i=0;i<600;i++)p.step(1/120,{...neutral(),power:.32});
+    assert.notEqual(p.state.status,'CRASHED');
+    assert.ok(local(p.state.position[0],p.state.position[2]).d<0);
+});
+
+test('A-22LS settles in cruise after rotation and responds to pitch',()=>{
+    const p=new FlightPhysics(terrain,undefined,undefined,true);
+    for(let i=0;i<7200;i++){
+        p.step(1/120,{...neutral(),power:i<1400?1:.65,flaps:i<1400?1:0,pitch:i>700&&i<850?.85:0});
+    }
+    assert.equal(p.state.status,'AIRBORNE');
+    assert.ok(Math.abs(p.state.velocity[1])<.25);
+    for(let i=0;i<100;i++)p.step(1/120,{...neutral(),pitch:.5,power:.65});
+    assert.ok(p.state.velocity[1]>1);
+    for(let i=0;i<180;i++)p.step(1/120,{...neutral(),pitch:-.5,power:.65});
+    assert.ok(p.state.velocity[1]<-1);
+});

@@ -1,3 +1,5 @@
+import { Cockpit } from '../aircraft/cockpit';
+import { bay } from '../world/hangar';
 import { Aeroprakt } from '../aircraft/a22';
 import * as T from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -23,6 +25,7 @@ import { loadPreferences, savePreferences, type Preferences } from './preference
 export class GameEngine {
     private scene = new T.Scene();
     private renderer: T.WebGLRenderer;
+    private cockpit=new Cockpit();
     private camera = new T.PerspectiveCamera(65, 1, .1, 11000);
     private terrain:TerrainProvider;
     private physics:FlightPhysics;
@@ -76,7 +79,8 @@ export class GameEngine {
         this.sun.shadow.bias = -.00012;
         if(pack) this.selectAircraft(true);
         this.sun.target = this.plane.root;
-        this.scene.add(this.sun);
+        this.cockpit.root.visible=false;
+        this.scene.add(this.sun,this.cockpit.root);
         const sky = new Sky();
         sky.scale.setScalar(10000);
         sky.material.uniforms.sunPosition.value.set(-.7, .45, .5);
@@ -147,6 +151,10 @@ export class GameEngine {
         const pose: FlightState = { ...s, position, orientation };
         this.plane.update(pose, this.input.controls, this.paused ? 0 : dt);
         this.plane.root.visible = !this.view.first;
+        if(this.cockpit.root.visible!==this.view.first)
+            document.body.classList.toggle('cockpit',this.view.first);
+        this.cockpit.root.visible=this.view.first;
+        if(this.view.first) this.cockpit.update(pose,this.physics.noseWheel);
         this.view.update(pose, dt);
         this.sun.position.copy(this.plane.root.position).add(new T.Vector3(-140, 90, 100));
         hud(s, this.pack ? this.terrain.bounds-1000 : 2800);
@@ -209,10 +217,10 @@ export class GameEngine {
         this.physics=new FlightPhysics(this.terrain,undefined,this.physics.obstacles,a22);
         this.capturePose();
     }
-    restart(byHangar=false) {
+    restart(byHangar=false,inside=false) {
         this.atLimit=false;
         const inspect=byHangar && !!this.pack;
-        this.physics.reset(inspect ? apron : undefined);
+        this.physics.reset(inspect ? (inside ? bay : apron) : undefined);
         this.audio.reset();
         this.capturePose();
         this.input.reset();
@@ -223,6 +231,7 @@ export class GameEngine {
             this.view.orbit=2.53;
             this.view.tilt=.18;
         }
+        if(inside){this.view.first=true;this.view.reset();}
         this.plane.resetVisual();
         document.getElementById('message')!.textContent = '';
         this.start();

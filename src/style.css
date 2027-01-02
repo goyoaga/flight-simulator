@@ -6,3 +6,9 @@
 #hangar{margin-left:6px;border-color:#e5ba54;color:#ffdf91}
 @media(max-width:850px){footer{font-size:9px;letter-spacing:0;gap:12px}#hangar{margin:4px 0}}
 #switch{color:#f8cc6f;text-underline-offset:4px}main{overflow:auto}.panel{margin-block:auto}button:disabled{opacity:.55}
+
+@media (min-width: 950px) and (min-height: 620px){
+    body.cockpit #controls-help{top:68px;bottom:auto;width:300px;display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;padding:8px}
+    body.cockpit #controls-help h2{grid-column:span 2}
+    body.cockpit #controls-help div{font-size:10px;margin:0}
+}

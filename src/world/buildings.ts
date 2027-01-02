@@ -1,3 +1,4 @@
+import { local, interiorHit, world } from './hangar.js';
 import { halfSpan } from '../physics/dimensions.js';
 import data from './leis-buildings.json' with {type:'json'};
 import { rotate, type V, type Q } from '../physics/math.js';
@@ -6,7 +7,7 @@ import { toLocal } from './geographic.js';
 import type { TerrainProvider } from './terrain.js';
 
 // Starting position on the steel apron, facing along runway 04 toward threshold 22.
-export const apron={x:-368.48,z:229.93,heading:Math.atan2(420,543)};
+export const apron=world(9.8,-8);
 export type Point = {x:number; z:number};
 export function buildFootprints(terrain:TerrainProvider) {
     return data.buildings.map(({way,kind,roof,footprint})=>{
@@ -56,18 +57,26 @@ function makeProbes(wheels:typeof gear){
 const tailProbes=makeProbes(gear);
 const noseProbes=makeProbes(noseGear);
 noseProbes[0]=[[0,0,-1.55],.45];
+noseProbes[6]=[[0,1.08,3.8],.34];
 noseProbes.push([[0,.5,3.95],.32]);
 export class BuildingCollisions {
     readonly reason='Impacto con un edificio';
     constructor(readonly buildings:Building[]){}
     hits([x,y,z]:V,q:Q,noseWheel=false){
         const probes=noseWheel?noseProbes:tailProbes;
-        for(const {ring,roof,base,bounds:b} of this.buildings){
+        for(const {ring,roof,base,bounds:b,kind} of this.buildings){
             if(x<b.left-6 || x>b.right+6 || z<b.top-6 || z>b.bottom+6 || y>roof+6 || y<base-6) continue;
-            for(const [local,r] of probes){
-                const [dx,dy,dz]=rotate(q,local);
+            for(const [probe,r] of probes){
+                const [dx,dy,dz]=rotate(q,probe);
                 const vertical=Math.max(0,y+dy-roof,base-y-dy);
-                if(vertical<=r && distanceSquared(ring,x+dx,z+dz)<=r*r-vertical*vertical) return true;
+                if(vertical>r || distanceSquared(ring,x+dx,z+dz)>r*r-vertical*vertical) continue;
+                if(kind!=='hangar') return true;
+                const {u,d}=local(x+dx,z+dz);
+                if(interiorHit(u,d,y+dy,r,roof)) return true;
+                for(const i of [1,3]){
+                    const a=ring[i], b=ring[(i+1)%4];
+                    if(distanceSquared([a,b],x+dx,z+dz)<=r*r) return true;
+                }
             }
         }
         return false;

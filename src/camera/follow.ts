@@ -13,9 +13,9 @@ export class FlightCamera {
     } }); canvas.addEventListener('wheel', e => { e.preventDefault(); this.distance = T.MathUtils.clamp(this.distance + e.deltaY * .025, 8, 35); }, { passive: false }); }
     toggle() { this.first = !this.first; this.reset(); }
     reset() { this.ready = false; this.orbit = this.tilt = 0; }
-    update(s: FlightState, dt: number) { const p = new T.Vector3(...s.position), q = new T.Quaternion(...s.orientation); const offset = this.first ? new T.Vector3(0, .52, -.65) : new T.Vector3(Math.sin(this.orbit) * this.distance, 4 + Math.sin(this.tilt) * this.distance, Math.cos(this.orbit) * this.distance); const desired = offset.applyQuaternion(q).add(p); desired.y = Math.max(desired.y, this.terrain.height(desired.x, desired.z) + .6); if (!this.ready || this.first)
+    update(s: FlightState, dt: number) { const p = new T.Vector3(...s.position), q = new T.Quaternion(...s.orientation); const offset = this.first ? new T.Vector3(-.16, .55, .08) : new T.Vector3(Math.sin(this.orbit) * this.distance, 4 + Math.sin(this.tilt) * this.distance, Math.cos(this.orbit) * this.distance); const desired = offset.applyQuaternion(q).add(p); desired.y = Math.max(desired.y, this.terrain.height(desired.x, desired.z) + .6); if (!this.ready || this.first)
         this.camera.position.copy(desired);
     else
-        this.camera.position.lerp(desired, 1 - Math.exp(-dt * 5)); this.ready = true; const look = this.first ? new T.Vector3(Math.sin(this.orbit), this.tilt, -Math.cos(this.orbit)).applyQuaternion(q).add(desired) : p.clone().add(new T.Vector3(0, .9, -6).applyQuaternion(q)); this.camera.up.set(0, 1, 0); if (this.first)
+        this.camera.position.lerp(desired, 1 - Math.exp(-dt * 5)); this.ready = true; const look = this.first ? new T.Vector3(Math.sin(this.orbit), this.tilt-.17, -Math.cos(this.orbit)).applyQuaternion(q).add(desired) : p.clone().add(new T.Vector3(0, .9, -6).applyQuaternion(q)); this.camera.up.set(0, 1, 0); if (this.first)
         this.camera.up.applyQuaternion(q); this.camera.lookAt(look); }
 }

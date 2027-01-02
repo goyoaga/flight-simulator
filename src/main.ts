@@ -48,22 +48,26 @@ async function boot() {
         aircraft.value=pack?'a22':'bush';
         const start=document.getElementById('start')!;
         start.before(aircraft);
-        const launch=(hangar=false)=>{
+        const launch=(hangar=false,inside=false)=>{
             engine.selectAircraft(aircraft.value==='a22');
-            engine.restart(hangar);
+            engine.restart(hangar,inside);
         };
         start.onclick=()=>launch();
         document.getElementById('resume')!.onclick = () => engine.pause(false);
         const restart=document.getElementById('restart')!;
-        restart.onclick = () => engine.restart();
+        restart.onclick = () => launch();
         if(pack){
             const hangar=document.createElement('button');
             hangar.id='hangar';
             hangar.textContent='Empezar junto al hangar';
             hangar.onclick=()=>launch(true);
+            const inside=document.createElement('button');
+            inside.id='inside';
+            inside.textContent='Salir desde el interior · EC-GT7';
+            inside.onclick=()=>{aircraft.value='a22';launch(true,true);};
             const route=document.createElement('p');
-            route.textContent='Rodaje desde el hangar: sigue paralelo a la pista 04 hasta la cabecera 22. Para despegar por la 22, alinea el avión mirando hacia el hangar.';
-            restart.after(hangar,route);
+            route.textContent='En tierra con potencia al 0 % · G avanzar · B retroceder · Espacio frenar · C cabina. Rodaje paralelo a la 04 hacia la cabecera 22.';
+            restart.after(hangar,inside,route);
         }
         document.getElementById('camera')!.onclick = () => engine.toggleCamera();
         document.getElementById('pause')!.onclick = () => engine.pause(true);
