@@ -109,6 +109,7 @@ test('A-22L SolidCraft dimensions, taxi, rotation and touchdown',async()=>{
     const bytes=readFileSync('public/A22L.glb');
     const airframe=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
     const aircraft=new Aeroprakt(airframe.scene,'EC-GT7');
+    assert.ok(aircraft.eye.distanceTo(new Vector3(-.253,.51,-.1))<.0001);
     const size=new Box3().setFromObject(aircraft.root,true).getSize(new Vector3());
     for(const [axis,target] of [['x',9.53],['y',2.4],['z',6.16]])
         assert.ok(Math.abs(size[axis]-target)<.001,JSON.stringify(size));
@@ -166,4 +167,21 @@ test('A-22L settles in cruise after rotation and responds to pitch',()=>{
     assert.ok(p.state.velocity[1]>1);
     for(let i=0;i<180;i++)p.step(1/120,{...neutral(),pitch:-.5,power:.65});
     assert.ok(p.state.velocity[1]<-1);
+});
+
+import { readings } from '../.test-build/aircraft/instruments.js';
+import { axis, qm } from '../.test-build/physics/math.js';
+test('pilot instruments reflect heading, pitch, bank, speed, altitude and climb',()=>{
+    const s=new FlightPhysics(terrain,undefined,undefined,true).state;
+    s.orientation=qm(axis([0,1,0],-Math.PI/2),qm(axis([1,0,0],.15),axis([0,0,1],-.32)));
+    s.velocity=[30,2,0];
+    s.airspeed=30;
+    s.position[1]=100;
+    const v=readings(s);
+    assert.ok(Math.abs(v.roll+.32)<1e-6);
+    assert.ok(Math.abs(v.pitch-.15)<1e-6);
+    assert.equal(Math.round(v.heading),90);
+    assert.equal(Math.round(v.knots),58);
+    assert.equal(Math.round(v.feet),328);
+    assert.equal(Math.round(v.rate),394);
 });

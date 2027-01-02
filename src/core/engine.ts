@@ -153,12 +153,13 @@ export class GameEngine {
         const orientation = new T.Quaternion(...this.previousOrientation).slerp(new T.Quaternion(...s.orientation), alpha).toArray() as Q;
         const pose: FlightState = { ...s, position, orientation };
         this.plane.update(pose, this.input.controls, this.paused ? 0 : dt);
-        this.plane.root.visible = !this.view.first;
-        if(this.cockpit.root.visible!==this.view.first)
-            document.body.classList.toggle('cockpit',this.view.first);
-        this.cockpit.root.visible=this.view.first;
-        if(this.view.first) this.cockpit.update(pose,this.plane instanceof Aeroprakt ? this.plane.registration : "EC-BYT");
-        this.view.update(pose, dt);
+        const aeroprakt=this.plane instanceof Aeroprakt ? this.plane : undefined;
+        this.plane.root.visible=!this.view.first || !!aeroprakt;
+        document.body.classList.toggle('cockpit',this.view.first);
+        this.cockpit.root.visible=this.view.first && !aeroprakt;
+        if(this.cockpit.root.visible) this.cockpit.update(pose,'EC-BYT');
+        if(this.view.first) aeroprakt?.instruments?.update(pose);
+        this.view.update(pose,dt,aeroprakt?.eye);
         this.sun.position.copy(this.plane.root.position).add(new T.Vector3(-140, 90, 100));
         hud(s, this.pack ? this.terrain.bounds-1000 : 2800);
         this.audio.update(s, this.paused);

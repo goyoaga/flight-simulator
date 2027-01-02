@@ -1,3 +1,4 @@
+import { FlightPanel } from './instruments.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { FlightState, Controls } from '../physics/flight.js';
@@ -33,6 +34,8 @@ export function mark(root:T.Group,registration:string,bush=false){
 
 export class Aeroprakt {
     root=new T.Group();
+    readonly eye:T.Vector3;
+    readonly instruments?:FlightPanel;
     private prop=0;
     private distance=0;
     private model:T.Group;
@@ -51,6 +54,9 @@ export class Aeroprakt {
             }
             if(part.userData.axis) this.joints.set(part.name,{part,axis:new T.Vector3(...part.userData.axis).normalize()});
         });
+        const pilot=this.model.getObjectByName('PilotEye')!;
+        this.eye=pilot.getWorldPosition(new T.Vector3());
+        if(typeof document!=='undefined') this.instruments=new FlightPanel(this.model,registration);
         mark(this.root,registration);
     }
     private turn(name:string,angle:number){
