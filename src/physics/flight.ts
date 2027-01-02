@@ -74,7 +74,9 @@ export class FlightPhysics {
         const bank = right[1];
         const target: V = [c.pitch * .68 * authority - aoa * .9 * authority, -c.yaw * .45 * authority + bank * .35 * authority, -c.roll * .85 * authority - bank * .25];
         if (s.contact) {
-            target[1] = -c.yaw * (.25 + .35 * authority);
+            const rollingSpeed = dot(s.velocity, f);
+            const wheelbase = 3.85;
+            target[1] = -clamp(rollingSpeed * Math.tan(c.yaw * Math.PI / 6) / wheelbase, -.65, .65);
             target[2] = 0;
             target[0] = clamp(target[0], -.15, .32);
             // As speed decays, the tail settles rather than retaining the airborne attitude.

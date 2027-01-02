@@ -40,3 +40,15 @@ test('tree collision shares deterministic rendered placement and stops flight',a
 });
 test('grass and runway have different rolling resistance',()=>{const make=x=>{const p=new FlightPhysics(terrain);p.state.position=[x,53.35,650];p.state.velocity=[0,0,-12];return p};const a=make(-1050),b=make(-1080);run(a,neutral(),2);run(b,neutral(),2);assert.equal(a.state.surface,'runway');assert.equal(b.state.surface,'grass');assert.ok(a.state.airspeed>b.state.airspeed);});
 test('touchdown counter persists across physics steps and resets',()=>{const p=new FlightPhysics(terrain);p.state.position=[-1050,54,790];p.state.velocity=[0,-1,-15];p.state.contact=false;p.state.status='AIRBORNE';run(p,neutral(),1);assert.ok(p.state.touchdownCount>=1);assert.ok(p.state.touchdownSpeed>0);p.reset();assert.equal(p.state.touchdownCount,0);});
+
+test('tailwheel steers both ways while rolling and holds heading at rest',()=>{
+    for(const yaw of [-1,1]){
+        const aircraft=new FlightPhysics(terrain);
+        const initialX=aircraft.state.position[0];
+        run(aircraft,{...neutral(),yaw},2);
+        assert.equal(aircraft.state.angular[1],0);
+        run(aircraft,{...neutral(),yaw,power:.35},4);
+        assert.ok(yaw*(aircraft.state.position[0]-initialX)>.5);
+        assert.equal(aircraft.state.contact,true);
+    }
+});

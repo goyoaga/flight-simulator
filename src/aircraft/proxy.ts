@@ -93,9 +93,12 @@ export class Aircraft {
         this.root.position.set(...s.position);this.root.quaternion.set(...s.orientation);
         this.prop.rotation.z=(this.prop.rotation.z+s.rpm/60*2*Math.PI*dt)%(2*Math.PI);
         this.blur.visible=s.rpm>1650;this.blades.visible=s.rpm<=1650;
-        this.flaps.forEach(f=>f.rotation.x=-s.flaps*Math.PI/12);
+        this.flaps.forEach(f=>f.rotation.x=s.flaps*Math.PI/12);
         this.ailerons.forEach((a,i)=>a.rotation.x=(i===0?1:-1)*c.roll*.25);
         this.elevator.rotation.x=-c.pitch*.22;this.rudder.rotation.y=c.yaw*.30;
+        const tailWheel=this.wheels[2];
+        tailWheel.rotation.order='YXZ';
+        tailWheel.rotation.y=c.yaw*Math.PI/6;
         // Visual wheel rotation only; the fixed-step contact simulation is untouched.
         if(s.contact){const speed=Math.hypot(s.velocity[0],s.velocity[2]);this.wheels.forEach((w,i)=>w.rotation.x=(w.rotation.x-speed/gear[i].radius*dt)%(2*Math.PI));}
     }

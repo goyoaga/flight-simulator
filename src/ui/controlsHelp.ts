@@ -1,6 +1,6 @@
 const bindings = [
     ['W','KeyW','Morro abajo'],['S','KeyS','Morro arriba'],['A','KeyA','Alabeo izq.'],['D','KeyD','Alabeo der.'],
-    ['Q','KeyQ','Timón izq.'],['E','KeyE','Timón der.'],['+ / Re Pág','PowerUp PageUp','Más potencia'],['− / Av Pág','PowerDown PageDown','Menos potencia'],
+    ['Q','KeyQ','Timón / rueda izq.'],['E','KeyE','Timón / rueda der.'],['+ / Re Pág','PowerUp PageUp','Más potencia'],['− / Av Pág','PowerDown PageDown','Menos potencia'],
     ['F','KeyF','Flaps'],['Espacio','Space','Frenos'],['C','KeyC','Cámara'],['Esc','Escape','Pausa']
 ];
 export class ControlsHelp {

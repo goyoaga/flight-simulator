@@ -18,6 +18,8 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
     function quad(a:Vertex,b:Vertex,c:Vertex,d:Vertex,color:number){
         triangle(a,b,c,color);triangle(a,c,d,color);
     }
+    let signMesh:T.Mesh | undefined;
+    const eave=hangar ? roof-1.05 : roof;
     const contour=ring.map(p=>new T.Vector2(p.x,p.z));
     const sign=Math.sign(T.ShapeUtils.area(contour));
     const vertex=(i:number):Vertex=>[ring[i].x,roof,ring[i].z];
@@ -28,11 +30,37 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
             return [(1-v)*(a.x+(d.x-a.x)*t)+v*(b.x+(c.x-b.x)*t),roof,
                     (1-v)*(a.z+(d.z-a.z)*t)+v*(b.z+(c.z-b.z)*t)];
         }
-        for(let i=0;i<80;i++){
-            const t=i/80, end=(i+1)/80;
-            const color=i<9?0xeeeef1:i<26?0x969b96:0xa8afb0;
-            quad(span(t+.0009,0),span(t+.0009,1),span(end,1),span(end,0),color);
-            quad(span(t,0),span(t,1),span(t+.0009,1),span(t+.0009,0),0x737c7c);
+        // Eight adjoining bays. Ridge lines cross the narrow dimension.
+        const sheet=[0x998e7c,0xaaa79a,0x827e70,0xb7b5a9];
+        for(let bay=0;bay<8;bay++){
+            for(let strip=0;strip<12;strip++){
+                const v=strip/12, w=(strip+1)/12;
+                for(let slope=0;slope<2;slope++){
+                    const left=(bay+slope/2)/8,right=left+1/16;
+                    const a=span(left,v),b=span(left,w),c=span(right,w),d=span(right,v);
+                    a[1]=b[1]=slope?roof:eave;
+                    c[1]=d[1]=slope?eave:roof;
+                    quad(a,b,c,d,sheet[(bay+Math.floor(strip/4))%4]);
+                    if(strip===0 || strip===11){
+                        const end=strip===0?[a,d]:[b,c];
+                        quad(end[0],end[1],[end[1][0],eave,end[1][2]],[end[0][0],eave,end[0][2]],0x787263);
+                    }
+                }
+            }
+        }
+        if(typeof document !== 'undefined'){
+            const label=document.createElement('canvas');
+            label.width=1024;label.height=96;
+            const ctx=label.getContext('2d')!;
+            ctx.fillStyle='#bab9aa';ctx.fillRect(0,0,1024,96);
+            ctx.fillStyle='#232720';ctx.font='bold 80px sans-serif';ctx.textAlign='center';
+            ctx.fillText('AERÒDROM DE BINISSALEM',512,78,990);
+            const outer=span(1,.5),inner=span(.9375,.5);
+            const forward=new T.Vector3(inner[0]-outer[0],0,inner[2]-outer[2]).normalize();
+            const face=new T.PlaneGeometry(16.8,.99);
+            signMesh=new T.Mesh(face,new T.MeshStandardMaterial({map:new T.CanvasTexture(label),side:T.DoubleSide}));
+            signMesh.position.set(outer[0]-forward.x*.07,eave-.53,outer[2]-forward.z*.07);
+            signMesh.rotation.y=Math.atan2(-forward.x,-forward.z);
         }
     } else {
         for(const [a,b,c] of T.ShapeUtils.triangulateShape(contour,[]))
@@ -46,22 +74,22 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
         function panel(l:number,r:number,lo:number,hi:number,offset:number,color:number){
             quad(point(l,lo,offset),point(r,lo,offset),point(r,hi,offset),point(l,hi,offset),color);
         }
-        panel(0,length,base,roof,0,hangar?0x68706e:0xd9bf95);
-        panel(0,length,roof-.18,roof,.055,hangar?0x424e50:0x834f3c);
+        panel(0,length,base,eave,0,hangar?0x68706e:0xd9bf95);
+        panel(0,length,eave-.18,eave,.055,hangar?0x424e50:0x834f3c);
         if(hangar && length>50){
             const width=length/8;
             for(let bay=0;bay<8;bay++){
                 const left=bay*width, right=left+width;
                 const middle=point((left+right)/2,0,0);
                 const floor=terrain.height(middle[0],middle[2]);
-                const top=roof-.39;
+                const top=eave-.39;
                 panel(left+.09,right-.09,base,top,.025,bay===0?0xd4d8d2:0xb8bdb6);
                 panel(left,right,top,top+.085,.065,0x293535);
                 for(let j=1;j<24;j++){
                     const u=left+j*width/24;
                     panel(u-.018,u+.018,base,top,.045,j%6?0x949c95:0x535e5a);
                 }
-                panel(left,left+.12,base,roof-.18,.09,0x465552);
+                panel(left,left+.12,base,eave-.18,.09,0x465552);
                 panel(left+.09,right-.09,floor-.35,floor+.16,.065,0x707976);
                 // Framed inset light strips on the sliding panels.
                 for(let j=0;j<4;j++){
@@ -71,8 +99,8 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
                 }
             }
         } else if(hangar){
-            panel(0,length,base,roof-.2,.02,0xc0c4bd);
-            for(let u=.5;u<length;u+=.5)panel(u-.02,u+.02,base,roof-.2,.04,0x8c9794);
+            panel(0,length,base,eave-.2,.02,0xc0c4bd);
+            for(let u=.5;u<length;u+=.5)panel(u-.02,u+.02,base,eave-.2,.04,0x8c9794);
             panel(1,2.2,base,roof-1,.06,0x495956);
         } else {
             const count=Math.floor(length/3.5);
@@ -89,6 +117,7 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geometry.computeVertexNormals();
     const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.82}));
+    if(signMesh) mesh.add(signMesh);
     mesh.name='LEIS '+kind+' '+way;
     mesh.castShadow=mesh.receiveShadow=true;
     return mesh;

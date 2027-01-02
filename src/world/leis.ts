@@ -49,6 +49,24 @@ export type LeisPack=Awaited<ReturnType<typeof loadLEIS>>;
 export function leisScenery(scene:T.Scene, pack:LeisPack, anisotropy:number) {
     const {terrain,photo,region}=pack;
     for(const b of pack.obstacles.buildings) scene.add(buildingMesh(b,terrain));
+    // Tree centres follow the access lane visible on the local 2 km orthophoto.
+    const count=21;
+    const trunks=new T.InstancedMesh(new T.CylinderGeometry(.16,.24,2.7,7),new T.MeshStandardMaterial({color:0x665342}),count);
+    const crowns=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:1}),count);
+    const tree=new T.Object3D();
+    for(let i=0;i<count;i++){
+        const t=i/(count-1), x=-575+78*t, z=428-97*t;
+        const y=terrain.height(x,z), variation=Math.sin(i*17.3);
+        tree.position.set(x,y+1.35,z);tree.scale.set(1,1,1);tree.updateMatrix();
+        trunks.setMatrixAt(i,tree.matrix);
+        tree.position.y=y+4.1+variation*.35;
+        tree.scale.set(2.15+.3*variation,2.85+.45*variation,2.05);
+        tree.rotation.y=i*2.4;tree.updateMatrix();
+        crowns.setMatrixAt(i,tree.matrix);
+        crowns.setColorAt(i,new T.Color().setHSL(.23+.015*variation,.26,.24+.025*variation));
+    }
+    trunks.castShadow=crowns.castShadow=true;
+    scene.add(trunks,crowns);
     photo.anisotropy=region.anisotropy=anisotropy;
     const dirt=surfaceMaps('dirt',anisotropy);
     const strength={value:1};
