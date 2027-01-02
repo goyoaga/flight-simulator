@@ -6,6 +6,7 @@ import { add, mul, dot, cross, len, unit, clamp, qm, rotate, axis, normalizeQ, t
 import { restingPitch, supportHeight } from './gear.js';
 interface Obstacles {
     readonly reason?:string;
+    readonly stopOnContact?:boolean;
     hits(position:V,orientation:Q,noseWheel?:boolean):boolean;
 }
 export interface Spawn { x:number; z:number; heading:number }
@@ -78,6 +79,7 @@ export class FlightPhysics {
         const s = this.state, p = this.p;
         if (s.status === 'CRASHED')
             return;
+        const previousOrientation=s.orientation;
         const previousPosition: V = [...s.position];
         const c = { pitch: clamp(input.pitch, -1, 1), roll: clamp(input.roll, -1, 1), yaw: clamp(input.yaw, -1, 1), power: clamp(input.power, 0, 1), brake: input.brake, flaps: clamp(input.flaps, 0, 2) };
         if(!s.systems.running) c.power=0;
@@ -109,6 +111,9 @@ export class FlightPhysics {
             const rollingSpeed = dot(s.velocity, f);
             const wheelbase = this.noseWheel ? a22.wheelbase : 3.85;
             target[1] = -clamp(rollingSpeed * Math.tan(c.yaw * Math.PI / 6) / wheelbase, -.65, .65);
+            // Manual handling with the tail lifted and the main wheels braked.
+            if(!this.noseWheel && c.brake && !s.systems.running && speed<.15)
+                target[1]=-c.yaw*.4;
             target[2] = 0;
             target[0] = clamp(target[0], -.15, .32);
             // As speed decays, the tail settles rather than retaining the airborne attitude.
@@ -192,7 +197,18 @@ export class FlightPhysics {
             const o=rotate(s.orientation,local), x=s.position[0]+o[0],z=s.position[2]+o[2];
             if(s.position[1]+o[1]<this.terrain.height(x,z)-.06){s.status='CRASHED';s.reason='Impacto de fuselaje o ala con el terreno';break;}
         }
-        if(s.status!=='CRASHED'&&this.obstacles?.hits(s.position,s.orientation,this.noseWheel)){s.status='CRASHED';s.reason=this.obstacles.reason ?? 'Impacto con un árbol';}
+        if(s.status!=='CRASHED'&&this.obstacles?.hits(s.position,s.orientation,this.noseWheel)){
+            if(was && s.contact && speed<1.6 && s.power<.02 && this.obstacles.stopOnContact){
+                s.position=previousPosition;
+                s.orientation=previousOrientation;
+                s.velocity=[0,0,0];
+                s.angular=[0,0,0];
+                s.status='READY';
+            }else{
+                s.status='CRASHED';
+                s.reason=this.obstacles.reason ?? 'Impacto con un árbol';
+            }
+        }
         if(s.status==='CRASHED'){s.velocity=[0,0,0];s.angular=[0,0,0];}
         s.airspeed = len(add(s.velocity, mul(p.wind, -1)));
         s.aoa = aoa;

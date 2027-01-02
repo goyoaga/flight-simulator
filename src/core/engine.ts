@@ -1,6 +1,6 @@
 import type { PanelAction } from '../physics/systems';
 import { Cockpit } from '../aircraft/cockpit';
-import { bay, parked, slot, world, heading } from '../world/hangar';
+import { fleet, type AircraftId } from '../world/hangar';
 import { Aeroprakt, mark } from '../aircraft/a22';
 import * as T from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -10,7 +10,7 @@ import { apron } from '../world/buildings';
 import { generateTrees, TreeCollisions } from '../world/trees';
 import { scenery } from '../world/scenery';
 import { FlightPhysics, type FlightState } from '../physics/flight';
-import type { V, Q } from '../physics/math';
+import { rotate, type V, type Q } from '../physics/math';
 import { FixedClock } from './clock';
 import { Aircraft } from '../aircraft/proxy';
 import { InputManager } from '../input/input';
@@ -81,7 +81,7 @@ export class GameEngine {
         this.sun.shadow.camera.updateProjectionMatrix();
         this.sun.shadow.normalBias = .12;
         this.sun.shadow.bias = -.00012;
-        if(pack) this.selectAircraft("gt7");
+        if(pack) this.prepare("gt7",false,false);
         this.sun.target = this.plane.root;
         this.cockpit.root.visible=false;
         this.scene.add(this.sun,this.cockpit.root);
@@ -262,39 +262,55 @@ export class GameEngine {
         if (!v) { void this.audio.unlock(); this.focus(); }
         else this.audio.update(this.physics.state,true);
     }
-    selectAircraft(id:string){
-        const {gt7,gy4,bush}=this.aircraft;
-        const next=id==='gt7'?gt7:id==='gy4'?gy4:bush;
-        if(next===this.plane) return;
-        for(const plane of [gt7,gy4,bush]){
-            this.scene.remove(plane.root);
-            plane.root.visible=true;
-            plane.resetVisual();
+    private stands=fleet();
+    private active:AircraftId='bush';
+
+    private prepare(id:AircraftId,inspect:boolean,inside:boolean){
+        const s=this.physics.state;
+        const stands={...this.stands};
+        if(this.started && this.pack && s.contact && s.status!=='CRASHED' && !this.atLimit){
+            const [x,,z]=s.position;
+            const forward=rotate(s.orientation,[0,0,-1]);
+            stands[this.active]={x,z,heading:Math.atan2(forward[0],-forward[2])};
         }
+        const sim=new FlightPhysics(this.terrain,undefined,this.physics.obstacles,id!=='bush');
+        sim.reset(inspect ? (inside ? stands[id] : apron) : undefined,inspect);
         if(this.pack){
-            this.pack.obstacles.bushActive=next===bush;
-            const park=(plane:Aircraft|Aeroprakt,spot:typeof slot)=>{
-                const {x,z}=world(spot.x,spot.d);
-                const sim=new FlightPhysics(this.terrain,undefined,undefined,plane!==bush);
-                sim.reset({x,z,heading:heading-spot.angle*Math.PI/180});
-                plane.root.position.set(...sim.state.position);
-                plane.root.quaternion.set(...sim.state.orientation);
+            const others=(Object.keys(stands) as AircraftId[]).filter(key=>key!==id).map(key=>{
+                const parked=new FlightPhysics(this.terrain,undefined,undefined,key!=='bush');
+                parked.reset(stands[key],true);
+                return {key,state:parked.state};
+            });
+            const obstacles=this.pack.obstacles;
+            const previous=obstacles.parked;
+            obstacles.parked=others.map(({key,state})=>({...stands[key],y:state.position[1],bush:key==='bush'}));
+            if(obstacles.hits(sim.state.position,sim.state.orientation,sim.noseWheel)){
+                obstacles.parked=previous;
+                document.getElementById('message')!.textContent='Posición ocupada. Mueve primero la aeronave que bloquea el paso.';
+                return false;
+            }
+            this.stands=stands;
+            for(const {key,state} of others){
+                const plane=this.aircraft[key];
+                plane.root.visible=true;
+                plane.resetVisual();
+                plane.root.position.set(...state.position);
+                plane.root.quaternion.set(...state.orientation);
                 this.scene.add(plane.root);
-            };
-            park(next===gy4?gt7:gy4,parked[0]);
-            if(next===bush) park(gt7,slot);
-            else park(bush,parked[1]);
-        }
-        this.plane=next;
-        this.scene.add(next.root);
-        this.sun.target=next.root;
-        this.physics=new FlightPhysics(this.terrain,undefined,this.physics.obstacles,next!==bush);
+            }
+        }else this.scene.remove(this.plane.root);
+        this.active=id;
+        this.plane=this.aircraft[id];
+        this.scene.add(this.plane.root);
+        this.sun.target=this.plane.root;
+        this.physics=sim;
         this.capturePose();
+        return true;
     }
-    restart(byHangar=false,inside=false) {
-        this.atLimit=false;
+    restart(id:AircraftId,byHangar=false,inside=false) {
         const inspect=byHangar && !!this.pack;
-        this.physics.reset(inspect ? (inside ? bay : apron) : undefined,inspect && this.physics.noseWheel);
+        if(!this.prepare(id,inspect,inside)) return;
+        this.atLimit=false;
         this.audio.reset();
         this.capturePose();
         this.input.reset();

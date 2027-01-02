@@ -1,3 +1,4 @@
+import type { AircraftId } from './world/hangar';
 import { loadAirframe } from './aircraft/a22';
 import './style.css';
 import { validQuality } from './core/graphics';
@@ -56,8 +57,7 @@ async function boot() {
         label.append(aircraft);
         start.before(label);
         const launch=(hangar=false,inside=false)=>{
-            engine.selectAircraft(aircraft.value);
-            engine.restart(hangar,inside);
+            engine.restart(aircraft.value as AircraftId,hangar,inside);
         };
         start.onclick=()=>launch();
         document.getElementById('resume')!.onclick = () => engine.pause(false);
@@ -70,12 +70,20 @@ async function boot() {
             hangar.onclick=()=>launch(true);
             const inside=document.createElement('button');
             inside.id='inside';
-            inside.textContent='Salir desde el interior';
+            inside.className='primary';
+            start.textContent='Iniciar en pista';
+            start.classList.remove('primary');
+            const describe=()=>{
+                const reg=aircraft.selectedOptions[0].text.split('·').pop()!.trim();
+                inside.textContent='Subir al '+reg+' en su posición →';
+            };
+            aircraft.onchange=describe;
+            describe();
             inside.onclick=()=>launch(true,true);
-            aircraft.onchange=()=>{inside.hidden=aircraft.value==='bush';};
             const route=document.createElement('p');
-            route.textContent='M encender/apagar · En tierra con potencia al 0 % · G avanzar · B retroceder · Espacio frenar · C cabina. Rodaje paralelo a la 04 hacia la cabecera 22.';
-            restart.after(hangar,inside,route);
+            route.textContent='Saca primero el GT7 y luego el GY4. Esc para cambiar de avión. Motor M · Al 0 % empuja con G/B · Espacio frena · Bush apagado, Espacio + Q/E gira sobre el sitio · C cabina.';
+            start.before(inside);
+            restart.after(hangar,route);
         }
         document.getElementById('camera')!.onclick = () => engine.toggleCamera();
         document.getElementById('pause')!.onclick = () => engine.pause(true);

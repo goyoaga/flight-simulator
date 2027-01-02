@@ -93,7 +93,8 @@ test('LEIS apron is clear, wall strike crashes, runway reset restores flight',()
     for(let i=0;i<1200;i++)p.step(1/120,neutral());
     assert.equal(p.state.status,'READY');
     assert.ok(p.state.airspeed<.01);
-    p.reset({...apron,heading:apron.heading+Math.PI});
+    // Aim at the jamb, since the Bush now clears the lintel through the open door.
+    p.reset({...world(1,-8),heading:apron.heading+Math.PI});
     for(let i=0;i<1200 && p.state.status!=='CRASHED';i++)p.step(1/120,{...neutral(),power:.5});
     assert.equal(p.state.status,'CRASHED');
     assert.equal(p.state.reason,'Impacto con un edificio');
@@ -138,7 +139,7 @@ test('A-22L SolidCraft dimensions, taxi, rotation and touchdown',async()=>{
     assert.notEqual(p.state.status,'CRASHED');
 });
 
-import { bay, local, world, fixtures, parked } from '../.test-build/world/hangar.js';
+import { fleet, bay, local, world, fixtures, parked } from '../.test-build/world/hangar.js';
 test('A-22L clears lintel both ways and stops short of stored aircraft',()=>{
     const obstacles=new BuildingCollisions(buildFootprints(terrain));
     const p=new FlightPhysics(terrain,undefined,obstacles,true);
@@ -187,4 +188,46 @@ test('pilot instruments reflect heading, pitch, bank, speed, altitude and climb'
     assert.equal(Math.round(v.knots),58);
     assert.equal(Math.round(v.feet),328);
     assert.equal(Math.round(v.rate),394);
+});
+
+test('LEIS fleet keeps individual stands and allows sequential manual extraction',()=>{
+    const stands=fleet();
+    const obstacles=new BuildingCollisions(buildFootprints(terrain));
+    function board(id){
+        const sim=new FlightPhysics(terrain,undefined,obstacles,id!=='bush');
+        obstacles.parked=Object.entries(stands).filter(([key])=>key!==id).map(([key,spot])=>{
+            const parked=new FlightPhysics(terrain,undefined,undefined,key!=='bush');
+            parked.reset(spot,true);
+            return {...spot,y:parked.state.position[1],bush:key==='bush'};
+        });
+        sim.reset(stands[id],true);
+        assert.equal(obstacles.hits(sim.state.position,sim.state.orientation,sim.noseWheel),false,id);
+        return sim;
+    }
+    function move(sim,steps,controls){
+        for(let i=0;i<steps;i++) sim.step(1/120,{...neutral(),...controls});
+        assert.notEqual(sim.state.status,'CRASHED');
+        const [x,,z]=sim.state.position;
+        return local(x,z);
+    }
+    for(const id of ['gy4','bush']){
+        const sim=board(id);
+        const pos=move(sim,480,{tow:1});
+        assert.ok(pos.d>5);
+        assert.equal(sim.state.status,'READY');
+    }
+    for(const id of ['gt7','gy4','bush']){
+        const sim=board(id);
+        if(id==='bush'){
+            move(sim,500,{tow:1});
+            move(sim,100,{brake:true});
+            move(sim,472,{brake:true,yaw:-1});
+            move(sim,100,{brake:true});
+        }
+        const pos=move(sim,id==='bush'?2000:2800,{tow:1});
+        assert.ok(pos.d< -6,id+' depth '+pos.d);
+        const [x,,z]=sim.state.position;
+        const [fx,,fz]=rotate(sim.state.orientation,[0,0,-1]);
+        stands[id]={x,z,heading:Math.atan2(fx,-fz)};
+    }
 });

@@ -20,7 +20,24 @@ export const parked=[
     {x:4.85,d:6.7,angle:36,bush:false},
     {x:15.85,d:8.25,angle:-90,bush:true}
 ];
-const bothAeroprakts=[parked[0],{...slot,bush:false}];
+export type AircraftId='gt7'|'gy4'|'bush';
+export type Stand={x:number,z:number,heading:number};
+export function home(spot:typeof slot):Stand{
+    return {...world(spot.x,spot.d),heading:heading-spot.angle*Math.PI/180};
+}
+export function fleet(){
+    return {gt7:bay,gy4:home(parked[0]),bush:home(parked[1])};
+}
+export type ParkedPlane=Stand & {bush:boolean,y:number};
+export function parkedHit(plane:ParkedPlane,px:number,py:number,pz:number,r:number){
+    const dx=px-plane.x,dz=pz-plane.z;
+    if(Math.abs(dx)>6 || Math.abs(dz)>6 || Math.abs(py-plane.y)>2+r) return false;
+    const c=Math.cos(plane.heading),s=Math.sin(plane.heading);
+    const x=Math.abs(dx*c+dz*s),z=dz*c-dx*s,y=py-plane.y;
+    return (x<.58+r && z>-(plane.bush?3:2)-r && z<4+r && Math.abs(y)<.73+r) ||
+        (x<4.775+r && Math.abs(z)<.65+r && Math.abs(y-.92)<.14+r) ||
+        (x<1.38+r && Math.abs(z-3.65)<.4+r && Math.abs(y)<.54+r);
+}
 export const fixtures=[
     {id:'office',x:18.78,d:11.8,w:3.26,l:2.9,h:2.65},
     {id:'sofa',x:16.95,d:2.12,w:2.6,l:.88,h:.98},
@@ -28,20 +45,12 @@ export const fixtures=[
     {id:'fridge',x:18.95,d:1.08,w:.8,l:.79,h:1.78},
     {id:'vending',x:18.95,d:2.15,w:.91,l:1.18,h:1.98}
 ];
-export function interiorHit(u:number,d:number,y:number,r:number,roof:number,bushActive=false){
+export function interiorHit(u:number,d:number,y:number,r:number,roof:number,vertical=r){
     if(d+r<0) return false;
-    if(d+r>=depth || y+r>=roof-1.05 ||
-        (d<r+.1 && (u-r<.65 || u+r>width-.65 || y+r>=roof-1.57))) return true;
+    if(d+r>=depth || y+vertical>=roof-1.05 ||
+        (d<r+.1 && (u-r<.65 || u+r>width-.65 || y+vertical>=roof-1.57))) return true;
     for(const f of fixtures){
         if(y-r<104.55+f.h && Math.abs(u-f.x)<f.w/2+r && Math.abs(d-f.d)<f.l/2+r) return true;
-    }
-    for(const plane of bushActive ? bothAeroprakts : parked){
-        const a=plane.angle*Math.PI/180;
-        const x=(u-plane.x)*Math.cos(a)+(d-plane.d)*Math.sin(a);
-        const z=-(u-plane.x)*Math.sin(a)+(d-plane.d)*Math.cos(a);
-        if((Math.abs(x)<.62+r && z>-(plane.bush?3.1:2)-r && z<4.16+r) ||
-           (Math.abs(x)<4.775+r && Math.abs(z)<.68+r && y+r>106.2) ||
-           (Math.abs(x)<1.3+r && Math.abs(z-3.7)<.42+r)) return true;
     }
     return false;
 }
