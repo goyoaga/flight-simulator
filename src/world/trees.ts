@@ -1,3 +1,4 @@
+import { halfSpan } from '../physics/dimensions.js';
 import type { TerrainProvider } from './terrain.js';
 import { rotate, type V, type Q } from '../physics/math.js';
 export interface Tree {x:number;z:number;y:number;s:number;rotation:number;hue:number;light:number}
@@ -17,7 +18,7 @@ export class TreeCollisions {
  constructor(trees:Tree[]){for(const t of trees){const k=this.key(t.x,t.z);const list=this.cells.get(k)||[];list.push(t);this.cells.set(k,list)}}
  private key(x:number,z:number){return `${Math.floor(x/32)},${Math.floor(z/32)}`}
  hits(position:V,q:Q){
-  const probes: [V,number][]=[[[0,0,0],.85],[[0,0,-2.5],.85],[[0,0,3.3],.65],[[-4,.92,0],1.3],[[4,.92,0],1.3],[[-2,.92,0],1.3],[[2,.92,0],1.3]];
+  const probes: [V,number][]=[[[0,0,0],.85],[[0,0,-2.5],.85],[[0,0,3.3],.65],[[1.3-halfSpan,.92,0],1.3],[[halfSpan-1.3,.92,0],1.3],[[-2,.92,0],1.3],[[2,.92,0],1.3]];
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const t of this.cells.get(this.key(position[0]+dx*32,position[2]+dz*32))||[]){
    if(Math.hypot(position[0]-t.x,position[2]-t.z)>12)continue;
    for(const [local,r] of probes){const o=rotate(q,local),x=position[0]+o[0],y=position[1]+o[1]-t.y,z=position[2]+o[2];

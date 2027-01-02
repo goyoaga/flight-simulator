@@ -1,3 +1,4 @@
+import { wingScale } from '../physics/dimensions.js';
 import * as T from 'three';
 import { gear } from '../physics/gear';
 import type { FlightState, Controls } from '../physics/flight';
@@ -42,7 +43,7 @@ export class Aircraft {
         const ell=(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:T.Material,parent:T.Object3D=this.root)=>{const a=mesh(new T.SphereGeometry(1,20,12),m,x,y,z,parent);a.scale.set(sx,sy,sz);return a;};
         const tube=(a:T.Vector3,b:T.Vector3,r:number,m:T.Material)=>{const d=b.clone().sub(a),center=a.clone().add(b).multiplyScalar(.5);const obj=mesh(new T.CylinderGeometry(r,r,d.length(),8),m,center.x,center.y,center.z);obj.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return obj;};
         const quad=(vertices:number[],material:T.Material,parent:T.Object3D=this.root)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();return mesh(g,material,0,0,0,parent);};
-        mesh(fuselage(),yellow);mesh(wing(),yellow);
+        mesh(fuselage(),yellow);mesh(wing(),yellow).scale.x=wingScale;
         // Framed cabin windows above the yellow lower fuselage.
         for(const side of [-1,1]){
             const x=.565*side, inner=.49*side;
@@ -53,11 +54,11 @@ export class Aircraft {
             tube(new T.Vector3(x,.78,.13),new T.Vector3(inner,.30,.13),.033,yellow);
             tube(new T.Vector3(x,.22,-1.1),new T.Vector3(side*.43,-.1,1.4),.024,orange);
             // Main lift struts.
-            tube(new T.Vector3(side*.46,-.45,-.5),new T.Vector3(side*3.48,.88,-.43),.055,metal);
-            tube(new T.Vector3(side*.48,-.42,.25),new T.Vector3(side*3.05,.88,.48),.04,metal);
-            const flap=new T.Group();flap.position.set(side*1.63,.90,.73);mesh(new T.BoxGeometry(2.42,.058,.40),yellow,0,0,.17,flap);this.root.add(flap);this.flaps.push(flap);
-            const ail=new T.Group();ail.position.set(side*3.84,.91,.67);mesh(new T.BoxGeometry(1.86,.049,.33),yellow,0,0,.135,ail);this.root.add(ail);this.ailerons.push(ail);
-            const tip=mesh(new T.BoxGeometry(.035,.075,.22),side<0?new T.MeshStandardMaterial({color:'#aa2c22'}):new T.MeshStandardMaterial({color:'#358e4c'}),side*5.22,.91,-.15);tip.castShadow=false;
+            tube(new T.Vector3(side*.46,-.45,-.5),new T.Vector3(side*wingScale*3.48,.88,-.43),.055,metal);
+            tube(new T.Vector3(side*.48,-.42,.25),new T.Vector3(side*wingScale*3.05,.88,.48),.04,metal);
+            const flap=new T.Group();flap.scale.x=wingScale;flap.position.set(side*wingScale*1.63,.90,.73);mesh(new T.BoxGeometry(2.42,.058,.40),yellow,0,0,.17,flap);this.root.add(flap);this.flaps.push(flap);
+            const ail=new T.Group();ail.scale.x=wingScale;ail.position.set(side*wingScale*3.84,.91,.67);mesh(new T.BoxGeometry(1.86,.049,.33),yellow,0,0,.135,ail);this.root.add(ail);this.ailerons.push(ail);
+            const tip=mesh(new T.BoxGeometry(.035,.075,.22),side<0?new T.MeshStandardMaterial({color:'#aa2c22'}):new T.MeshStandardMaterial({color:'#358e4c'}),side*wingScale*5.22,.91,-.15);tip.castShadow=false;
         }
         quad([-.49,.29,-1.23,.49,.29,-1.23,.565,.78,-.62,-.565,.78,-.62],glass);
         quad([-.565,.78,.85,.565,.78,.85,.49,.30,.98,-.49,.30,.98],glass);

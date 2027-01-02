@@ -1,3 +1,4 @@
+import { halfSpan } from './dimensions.js';
 import { add, mul, dot, cross, len, unit, clamp, qm, rotate, axis, normalizeQ, type V, type Q } from './math.js';
 import { restingPitch, supportHeight } from './gear.js';
 interface Obstacles {
@@ -149,7 +150,7 @@ export class FlightPhysics {
             s.status = 'AIRBORNE';
         }
         // Detect body/wing ground strikes even when the wheels cannot support the attitude.
-        if(s.status!=='CRASHED') for(const local of [[0,-.55,-2.3],[0,-.25,3.8],[-5,.85,0],[5,.85,0]] as V[]){
+        if(s.status!=='CRASHED') for(const local of [[0,-.55,-2.3],[0,-.25,3.8],[-halfSpan,.85,0],[halfSpan,.85,0]] as V[]){
             const o=rotate(s.orientation,local), x=s.position[0]+o[0],z=s.position[2]+o[2];
             if(s.position[1]+o[1]<this.terrain.height(x,z)-.06){s.status='CRASHED';s.reason='Impacto de fuselaje o ala con el terreno';break;}
         }

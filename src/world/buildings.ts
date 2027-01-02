@@ -1,3 +1,4 @@
+import { halfSpan } from '../physics/dimensions.js';
 import data from './leis-buildings.json' with {type:'json'};
 import { rotate, type V, type Q } from '../physics/math.js';
 import { gear } from '../physics/gear.js';
@@ -45,8 +46,8 @@ const probes:[V,number][]=[
     ...gear.map(w=>[w.center,w.radius] as [V,number])
 ];
 for(const side of [-1,1]){
-    for(let x=.5;x<=4.5;x++) probes.push([[side*x,.92,0],.75]);
-    probes.push([[side*5,.92,0],.35],[[side*1.35,0,3.45],.55]);
+    for(let x=.5;x<=halfSpan-.75;x++) probes.push([[side*x,.92,0],.75]);
+    probes.push([[side*(halfSpan-.35),.92,0],.35],[[side*1.35,0,3.45],.55]);
 }
 
 export class BuildingCollisions {
