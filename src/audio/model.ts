@@ -6,8 +6,8 @@ export function soundTargets(s: FlightState, paused: boolean, motor: number, amb
     const gain = active ? 1 : 0;
     const grass = s.surface === 'grass', rock = s.surface === 'rock';
     return { rollHz: grass ? 340 : rock ? 580 : 190, firingHz: Math.max(1, rpm / 30), propHz: Math.max(1, rpm / 30),
-        engine: gain * clamp(motor) * (.045 + .075 * power),
-        prop: gain * clamp(motor) * (.012 + .035 * power),
+        engine: gain * Number(rpm>0) * clamp(motor) * (.045 + .075 * power),
+        prop: gain * Number(rpm>0) * clamp(motor) * (.012 + .035 * power),
         wind: 0 // Wind muted by design following pilot feedback.
         ,
         roll: gain * clamp(ambient) * (s.contact ? clamp(Math.hypot(s.velocity[0], s.velocity[2]) / 12) * (grass ? .65 : rock ? .75 : .40) : 0),

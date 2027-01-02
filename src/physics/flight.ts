@@ -1,3 +1,4 @@
+import { initialSystems, operate, stepSystems, type PanelAction, type Systems } from './systems.js';
 import a22 from './a22.json' with {type:'json'};
 import { gear, noseGear } from './gear.js';
 import { halfSpan } from './dimensions.js';
@@ -20,6 +21,7 @@ export interface Controls {
 }
 export const neutral = (): Controls => ({ pitch: 0, roll: 0, yaw: 0, power: 0, brake: false, flaps: 0 });
 export interface FlightState {
+    systems: Systems;
     position: V;
     velocity: V;
     orientation: Q;
@@ -56,17 +58,31 @@ export class FlightPhysics {
         const fromCenter = r.length / 2 - 18;
         const position: V = spawn ? [spawn.x,0,spawn.z] : [r.x - Math.sin(heading)*fromCenter, 0, r.z + Math.cos(heading)*fromCenter];
         position[1] = supportHeight(this.terrain, position, orientation, this.p.clearance,this.wheels).height;
-        return { position, velocity: [0, 0, 0], orientation, angular: [0, 0, 0], power: 0, rpm: 800, flaps: 0, brake: false, status: 'READY', airspeed: 0, aoa: 0, stall: false, contact: true, reason: '', surface: spawn ? this.terrain.surface(spawn.x,spawn.z) : 'runway', touchdownCount: 0, touchdownSpeed: 0 };
+        return { systems:initialSystems(true), position, velocity: [0, 0, 0], orientation, angular: [0, 0, 0], power: 0, rpm: 800, flaps: 0, brake: false, status: 'READY', airspeed: 0, aoa: 0, stall: false, contact: true, reason: '', surface: spawn ? this.terrain.surface(spawn.x,spawn.z) : 'runway', touchdownCount: 0, touchdownSpeed: 0 };
     }
-    reset(spawn?:Spawn) { this.state = this.initial(spawn); }
+    reset(spawn?:Spawn,cold=false) {
+        this.state=this.initial(spawn);
+        if(cold){
+            this.state.systems=initialSystems(false);
+            this.state.rpm=0;
+        }
+    }
+    switchPanel(action:PanelAction){
+        const s=this.state;
+        if(s.status==='CRASHED') return;
+        operate(s.systems,action);
+        if(!s.systems.running) s.power=0;
+        s.rpm=stepSystems(s.systems,0,s.power,s.airspeed);
+    }
     step(dt: number, input: Controls) {
         const s = this.state, p = this.p;
         if (s.status === 'CRASHED')
             return;
         const previousPosition: V = [...s.position];
         const c = { pitch: clamp(input.pitch, -1, 1), roll: clamp(input.roll, -1, 1), yaw: clamp(input.yaw, -1, 1), power: clamp(input.power, 0, 1), brake: input.brake, flaps: clamp(input.flaps, 0, 2) };
+        if(!s.systems.running) c.power=0;
         s.power += (c.power - s.power) * Math.min(1, dt * 2);
-        s.rpm = 800 + 1900 * s.power;
+        s.rpm=stepSystems(s.systems,dt,s.power,s.airspeed);
         s.flaps = c.flaps;
         s.brake = c.brake;
         const f = rotate(s.orientation, [0, 0, -1]), up = rotate(s.orientation, [0, 1, 0]), right = rotate(s.orientation, [1, 0, 0]);

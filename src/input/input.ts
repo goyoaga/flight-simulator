@@ -5,7 +5,7 @@ export class InputManager {
     controls = neutral();
     private held = new Map<string, string>();
     constructor(action: (key: string) => void) {
-        const allowed = new Set(['Space','PageUp','PageDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','PowerUp','PowerDown','KeyF','KeyC','KeyB','KeyG','Escape','F3']);
+        const allowed = new Set(['Space','PageUp','PageDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','PowerUp','PowerDown','KeyF','KeyM','KeyC','KeyB','KeyG','Escape','F3']);
         window.addEventListener('keydown', e => {
             if ((e.target as HTMLElement)?.matches('input,select,button,textarea,[contenteditable=true]')) return;
             const code = e.key === '+' || ['Equal','NumpadAdd'].includes(e.code) ? 'PowerUp' :

@@ -1,3 +1,5 @@
+import { initialSystems } from '../physics/systems.js';
+import { SwitchPanel } from './switches.js';
 import { FlightPanel } from './instruments.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -35,6 +37,7 @@ export function mark(root:T.Group,registration:string,bush=false){
 export class Aeroprakt {
     root=new T.Group();
     readonly eye:T.Vector3;
+    readonly switches?:SwitchPanel;
     readonly instruments?:FlightPanel;
     private prop=0;
     private distance=0;
@@ -56,7 +59,10 @@ export class Aeroprakt {
         });
         const pilot=this.model.getObjectByName('PilotEye')!;
         this.eye=pilot.getWorldPosition(new T.Vector3());
-        if(typeof document!=='undefined') this.instruments=new FlightPanel(this.model,registration);
+        if(typeof document!=='undefined'){
+            this.instruments=new FlightPanel(this.model,registration);
+            this.switches=new SwitchPanel(this.model);
+        }
         mark(this.root,registration);
     }
     private turn(name:string,angle:number){
@@ -64,12 +70,14 @@ export class Aeroprakt {
         part.quaternion.setFromAxisAngle(axis,angle);
     }
     resetVisual(){
+        this.switches?.update(initialSystems(false));
         this.prop=this.distance=0;
         for(const {part} of this.joints.values()) part.quaternion.identity();
     }
     update(s:FlightState,c:Controls,dt:number){
         this.root.position.set(...s.position);
         this.root.quaternion.set(...s.orientation);
+        this.switches?.update(s.systems);
         this.prop+=s.rpm*Math.PI/30*dt;
         if(s.contact) this.distance+=new T.Vector3(...s.velocity).applyQuaternion(this.root.quaternion.clone().invert()).z*dt;
         const flap=s.flaps*Math.PI/12;

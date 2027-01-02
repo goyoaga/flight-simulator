@@ -23,7 +23,7 @@ export class FlightPanel {
     private last=-Infinity;
     constructor(model:T.Group,private registration:string){
         this.canvas.width=1024;
-        this.canvas.height=768;
+        this.canvas.height=1024;
         this.texture.colorSpace=T.SRGBColorSpace;
         this.texture.minFilter=T.LinearFilter;
         this.texture.generateMipmaps=false;
@@ -32,13 +32,17 @@ export class FlightPanel {
             const uv=g.attributes.uv;
             for(let i=0;i<uv.count;i++){
                 const u=uv.getX(i),v=uv.getY(i);
-                if(dial<0) uv.setXY(i,u,(1+2*v)/3);
-                else uv.setXY(i,(dial+u)/4,v/3);
+                if(dial<0) uv.setXY(i,u,(1+v)/2);
+                else uv.setXY(i,(dial%4+u)/4,((dial<4?1:0)+v)/4);
             }
             const face=new T.Mesh(g,material);
-            face.position.set(x,y,dial<0?-.643:-.650);
+            face.position.set(x,y,dial>=6 ? -.6635 : dial<0 ? -.643 : -.650);
             model.add(face);
         }
+        mount(new T.CircleGeometry(.028,48),-.041,.904,4);
+        mount(new T.CircleGeometry(.028,48),.041,.904,5);
+        mount(new T.PlaneGeometry(.068,.036),.249,1.191,6);
+        mount(new T.PlaneGeometry(.084,.024),.249,1.13,7);
         mount(new T.PlaneGeometry(.268,.178),0,1.153);
         mount(new T.CircleGeometry(.054,48),-.238,1.19,0);
         mount(new T.CircleGeometry(.051,48),-.238,1.055,1);
@@ -64,7 +68,7 @@ export class FlightPanel {
         }
         function dial(i:number,title:string,value:number,limit:number,unit:string){
             ctx.save();
-            ctx.translate(i*256+128,640);
+            ctx.translate(i%4*256+128,i<4?640:896);
             rect(-128,-128,256,256,'#191e25');
             for(let n=0;n<=50;n++){
                 const angle=(n/50-.5)*Math.PI*1.61;
@@ -81,13 +85,29 @@ export class FlightPanel {
             rect(-3,-106,6,123,white);
             ctx.restore();
             rect(-10,-10,20,20,'#8596a2');
-            text(String(Math.round(value)),0,43,32,green);
+            text(value.toFixed(limit===10?1:0),0,43,32,green);
             text(unit,0,88,19);
             ctx.restore();
         }
+        const a=s.systems;
+        rect(512,768,256,256,'#10151c');
+        if(a.master) text(a.volts.toFixed(1)+' V',640,896,64,green);
+        rect(768,768,256,256,'#e1d7be');
+        ctx.save();
+        ctx.translate(896,896);
+        ctx.scale(1,2.8);
+        text(this.registration,0,0,55,'#10151c');
+        ctx.restore();
+        dial(4,'OIL',a.master?a.oil:0,10,'bar');
+        dial(5,'TEMP',a.master?a.temperature:0,150,'°C');
         dial(0,'AIRSPEED',s.airspeed*3.6,200,'km/h');
         dial(1,'ALT',v.feet,10000,'FT');
         dial(2,'RPM',s.rpm,6000,'RPM');
+        if(!a.master){
+            rect(0,0,1024,512,'#0b1115');
+            this.texture.needsUpdate=true;
+            return;
+        }
         ctx.save();
         ctx.beginPath();ctx.rect(0,0,1024,512);ctx.clip();
         ctx.translate(512,256);
@@ -125,7 +145,7 @@ export class FlightPanel {
         rect(0,460,1024,52,'#162a44');
         text(this.registration,125,25,32,green);
         text('HDG  '+String(Math.round(v.heading)%360).padStart(3,'0')+'°',512,25,36);
-        text(s.stall?'STALL':s.brake?'BRAKE':s.contact?'GROUND':'FLIGHT',898,25,30,s.stall?gold:green);
+        text(a.starter?'START':!a.running?'STOP':s.stall?'STALL':s.brake?'BRAKE':s.contact?'GROUND':'FLIGHT',898,25,30,s.stall?gold:green);
         text('RPM '+Math.round(s.rpm),119,486,29);
         text('PWR '+Math.round(s.power*100)+'%',375,486,29);
         text('FLAPS '+s.flaps*15+'°',621,486,29);

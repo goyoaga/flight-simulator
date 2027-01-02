@@ -74,7 +74,7 @@ async function boot() {
             inside.onclick=()=>launch(true,true);
             aircraft.onchange=()=>{inside.hidden=aircraft.value==='bush';};
             const route=document.createElement('p');
-            route.textContent='En tierra con potencia al 0 % · G avanzar · B retroceder · Espacio frenar · C cabina. Rodaje paralelo a la 04 hacia la cabecera 22.';
+            route.textContent='M encender/apagar · En tierra con potencia al 0 % · G avanzar · B retroceder · Espacio frenar · C cabina. Rodaje paralelo a la 04 hacia la cabecera 22.';
             restart.after(hangar,inside,route);
         }
         document.getElementById('camera')!.onclick = () => engine.toggleCamera();

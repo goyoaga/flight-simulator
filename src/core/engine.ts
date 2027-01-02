@@ -1,3 +1,4 @@
+import type { PanelAction } from '../physics/systems';
 import { Cockpit } from '../aircraft/cockpit';
 import { bay, parked, slot, world, heading } from '../world/hangar';
 import { Aeroprakt, mark } from '../aircraft/a22';
@@ -100,7 +101,14 @@ export class GameEngine {
         this.scene.add(this.plane.root);
         this.scene.updateMatrixWorld(true);
         this.view = new FlightCamera(this.camera, this.terrain, canvas);
+        this.bindPanel(canvas);
         this.input = new InputManager(key => {
+            if(key==='KeyM' && !this.paused){
+                const a=this.physics.state.systems;
+                if(!a.master) this.operate('master');
+                if(!a.running && !a.starter && !a.pump) this.operate('pump');
+                this.operate('engine');
+            }
             if (key === 'KeyF' && !this.paused) this.input.controls.flaps = (this.input.controls.flaps + 1) % 3;
             if (key === 'F3') this.performance.toggle();
             if (key === 'KeyC') this.view.toggle();
@@ -121,6 +129,47 @@ export class GameEngine {
         this.renderer.setAnimationLoop(time => this.frame(time));
     }
 
+    private operate(action:PanelAction){
+        this.physics.switchPanel(action);
+        if(!this.physics.state.systems.running) this.input.controls.power=0;
+    }
+    private bindPanel(canvas:HTMLCanvasElement){
+        const hint=document.createElement('span');
+        hint.style.cssText='position:fixed;pointer-events:none;z-index:5;background:#13272b;color:#ffdf91;padding:6px 9px;border-radius:4px;font-size:12px';
+        hint.hidden=true;
+        document.body.append(hint);
+        const point=new T.Vector2();
+        let down:PanelAction|undefined;
+        const origin=new T.Vector2();
+        const pick=(event:PointerEvent)=>{
+            if(this.paused || !this.view.first || !(this.plane instanceof Aeroprakt)) return;
+            const rect=canvas.getBoundingClientRect();
+            point.set((event.clientX-rect.left)*2/rect.width-1,1-(event.clientY-rect.top)*2/rect.height);
+            return this.plane.switches?.pick(this.camera,point);
+        };
+        const clear=()=>{hint.hidden=true;canvas.style.cursor='';down=undefined;};
+        canvas.addEventListener('pointermove',e=>{
+            if(down && e.buttons && Math.hypot(e.clientX-origin.x,e.clientY-origin.y)<5) return;
+            const action=pick(e);
+            if(!action || e.buttons || !(this.plane instanceof Aeroprakt)){clear();return;}
+            canvas.style.cursor='pointer';
+            hint.textContent=this.plane.switches!.label(action,this.physics.state.systems);
+            hint.style.left=Math.min(e.clientX+10,innerWidth-205)+'px';
+            hint.style.top=(e.clientY-38)+'px';
+            hint.hidden=false;
+        });
+        canvas.addEventListener('pointerdown',e=>{
+            if(e.button===0) down=pick(e);
+            origin.set(e.clientX,e.clientY);
+        });
+        canvas.addEventListener('pointerup',e=>{
+            if(down && pick(e)===down && Math.hypot(e.clientX-origin.x,e.clientY-origin.y)<5) this.operate(down);
+            clear();
+        });
+        canvas.addEventListener('pointerleave',clear);
+        canvas.addEventListener('pointercancel',clear);
+        window.addEventListener('keydown',clear);
+    }
     private capturePose() {
         this.previousPosition = [...this.physics.state.position];
         this.previousOrientation = [...this.physics.state.orientation];
@@ -133,7 +182,9 @@ export class GameEngine {
             alpha = this.clock.advance(dt, step => {
                 if(this.atLimit) return;
                 this.capturePose();
-                this.physics.step(step, this.input.read(step));
+                const controls=this.input.read(step);
+                if(!this.physics.state.systems.running) controls.power=0;
+                this.physics.step(step,controls);
                 const [x,,z]=this.physics.state.position;
                 this.atLimit=!!this.pack && Math.max(Math.abs(x),Math.abs(z))>=this.terrain.bounds-100;
             });
@@ -243,7 +294,7 @@ export class GameEngine {
     restart(byHangar=false,inside=false) {
         this.atLimit=false;
         const inspect=byHangar && !!this.pack;
-        this.physics.reset(inspect ? (inside ? bay : apron) : undefined);
+        this.physics.reset(inspect ? (inside ? bay : apron) : undefined,inspect && this.physics.noseWheel);
         this.audio.reset();
         this.capturePose();
         this.input.reset();
