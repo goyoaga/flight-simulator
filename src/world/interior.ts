@@ -1,7 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Aeroprakt } from '../aircraft/a22';
-import { fixtures, parked, world, heading } from './hangar';
+import { fixtures, world, heading } from './hangar';
 import type { TerrainProvider } from './terrain';
 
 export function interior(terrain:TerrainProvider){
@@ -45,10 +44,10 @@ export function interior(terrain:TerrainProvider){
         if(f.id==='office'){
             box(x,d,y-.1,w,l,h+.1,linen);
             box(x,d,y+h,w+.13,l+.12,.09,steel);
-            box(x-1.42,d-1.47,y,.91,.08,2.1,wood);
-            box(x-1.12,d-1.54,y+.97,.15,.08,.05,steel);
-            box(x+.58,d-1.47,y+.86,2.58,.08,1.15,navy);
-            for(let i=-1;i<=1;i++)box(x+.58+i*.83,d-1.52,y+.94,.77,.04,.99,0x7094a1);
+            box(x-1.02,d-1.47,y,.91,.08,2.1,wood);
+            box(x-.72,d-1.54,y+.97,.15,.08,.05,steel);
+            box(x+.58,d-1.47,y+.86,1.75,.08,1.15,navy);
+            for(let i=-1;i<=1;i++)box(x+.58+i*.55,d-1.52,y+.94,.51,.04,.99,0x7094a1);
             sign('OFICINA',x,d-1.54,y+2.35,1.63,.32);
         }else if(f.id==='sofa'){
             box(x,d,y,w,l,.32,0x293736);
@@ -78,7 +77,7 @@ export function interior(terrain:TerrainProvider){
             box(x-.48,d,y+.12,.04,.73,.19,navy);
         }
     }
-    for(const d of [2,6,10,14,18]){
+    for(const d of [2,6,10,13]){
         box(9.7+d*.09,d,107.39,19.5,.13,.23,steel);
         for(const x of [5,14]){
             box(x,d,107.34,2.7,.21,.06,0xfffce4);
@@ -88,18 +87,5 @@ export function interior(terrain:TerrainProvider){
     const structure=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true}));
     structure.castShadow=structure.receiveShadow=true;
     room.add(structure);
-    for(const p of parked){
-        const aircraft=new Aeroprakt().root;
-        aircraft.position.set(-p.x,floor(p.x,p.d)+1.05,p.d);
-        aircraft.rotation.y=p.angle*Math.PI/180;
-        aircraft.traverse(obj=>{
-            if(obj instanceof T.Mesh && obj.material.map) obj.visible=false;
-            if(obj instanceof T.Mesh && obj.material.color.getHex()===0xf8f8f2 && obj.position.y>.8){
-                obj.material=obj.material.clone();
-                obj.material.color.setHex(p.color);
-            }
-        });
-        room.add(aircraft);
-    }
     return room;
 }

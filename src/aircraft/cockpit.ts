@@ -45,7 +45,7 @@ export class Cockpit {
         this.root.add(face);
     }
 
-    update(state:FlightState,a22:boolean){
+    update(state:FlightState,registration:string){
         this.root.position.set(...state.position);
         this.root.quaternion.set(...state.orientation);
         const now=performance.now();
@@ -90,7 +90,7 @@ export class Cockpit {
         ctx.fillText('FLAPS  '+state.flaps*15+'°',1284,320);
         ctx.fillStyle='#172226';ctx.fillRect(30,382,1476,105);
         ctx.fillStyle='#e6e9dc';ctx.font='bold 36px sans-serif';
-        ctx.fillText(a22?'AEROPRAKT   /   EC-GT7':'BUSH PLANE',340,449);
+        ctx.fillText((registration==='EC-BYT'?'BUSH   /   ':'AEROPRAKT   /   ')+registration,340,449);
         for(let i=0;i<6;i++){
             ctx.save();ctx.translate(775+i*126,434);
             circle(34,'#0a1113');circle(25,i===5?'#b54030':'#697475');

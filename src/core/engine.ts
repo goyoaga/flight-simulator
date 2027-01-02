@@ -1,6 +1,6 @@
 import { Cockpit } from '../aircraft/cockpit';
-import { bay } from '../world/hangar';
-import { Aeroprakt } from '../aircraft/a22';
+import { bay, parked, slot, world, heading } from '../world/hangar';
+import { Aeroprakt, mark } from '../aircraft/a22';
 import * as T from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { leisScenery, type LeisPack } from '../world/leis';
@@ -31,8 +31,8 @@ export class GameEngine {
     private physics:FlightPhysics;
     private atLimit=false;
     private clock = new FixedClock();
-    private aircraft={bush:new Aircraft(),a22:new Aeroprakt()};
-    private plane:Aircraft|Aeroprakt=this.aircraft.bush;
+    private aircraft:{bush:Aircraft,gt7:Aeroprakt,gy4:Aeroprakt};
+    private plane:Aircraft|Aeroprakt;
     private input: InputManager;
     private view: FlightCamera;
     private sun: T.DirectionalLight;
@@ -49,7 +49,10 @@ export class GameEngine {
     private previousPosition!: V;
     private previousOrientation!: Q;
 
-    constructor(canvas: HTMLCanvasElement, private pack?:LeisPack) {
+    constructor(canvas: HTMLCanvasElement,model:T.Group, private pack?:LeisPack) {
+        this.aircraft={bush:new Aircraft(),gt7:new Aeroprakt(model,'EC-GT7'),gy4:new Aeroprakt(model,'EC-GY4')};
+        mark(this.aircraft.bush.root,'EC-BYT',true);
+        this.plane=this.aircraft.bush;
         this.terrain=pack?.terrain ?? new ProceduralTerrainProvider();
         this.physics=new FlightPhysics(this.terrain,undefined,
             pack?.obstacles ?? new TreeCollisions(generateTrees(this.terrain)));
@@ -77,7 +80,7 @@ export class GameEngine {
         this.sun.shadow.camera.updateProjectionMatrix();
         this.sun.shadow.normalBias = .12;
         this.sun.shadow.bias = -.00012;
-        if(pack) this.selectAircraft(true);
+        if(pack) this.selectAircraft("gt7");
         this.sun.target = this.plane.root;
         this.cockpit.root.visible=false;
         this.scene.add(this.sun,this.cockpit.root);
@@ -154,7 +157,7 @@ export class GameEngine {
         if(this.cockpit.root.visible!==this.view.first)
             document.body.classList.toggle('cockpit',this.view.first);
         this.cockpit.root.visible=this.view.first;
-        if(this.view.first) this.cockpit.update(pose,this.physics.noseWheel);
+        if(this.view.first) this.cockpit.update(pose,this.plane instanceof Aeroprakt ? this.plane.registration : "EC-BYT");
         this.view.update(pose, dt);
         this.sun.position.copy(this.plane.root.position).add(new T.Vector3(-140, 90, 100));
         hud(s, this.pack ? this.terrain.bounds-1000 : 2800);
@@ -207,14 +210,33 @@ export class GameEngine {
         if (!v) { void this.audio.unlock(); this.focus(); }
         else this.audio.update(this.physics.state,true);
     }
-    selectAircraft(a22:boolean){
-        const next=a22?this.aircraft.a22:this.aircraft.bush;
+    selectAircraft(id:string){
+        const {gt7,gy4,bush}=this.aircraft;
+        const next=id==='gt7'?gt7:id==='gy4'?gy4:bush;
         if(next===this.plane) return;
-        this.scene.remove(this.plane.root);
+        for(const plane of [gt7,gy4,bush]){
+            this.scene.remove(plane.root);
+            plane.root.visible=true;
+            plane.resetVisual();
+        }
+        if(this.pack){
+            this.pack.obstacles.bushActive=next===bush;
+            const park=(plane:Aircraft|Aeroprakt,spot:typeof slot)=>{
+                const {x,z}=world(spot.x,spot.d);
+                const sim=new FlightPhysics(this.terrain,undefined,undefined,plane!==bush);
+                sim.reset({x,z,heading:heading-spot.angle*Math.PI/180});
+                plane.root.position.set(...sim.state.position);
+                plane.root.quaternion.set(...sim.state.orientation);
+                this.scene.add(plane.root);
+            };
+            park(next===gy4?gt7:gy4,parked[0]);
+            if(next===bush) park(gt7,slot);
+            else park(bush,parked[1]);
+        }
         this.plane=next;
         this.scene.add(next.root);
         this.sun.target=next.root;
-        this.physics=new FlightPhysics(this.terrain,undefined,this.physics.obstacles,a22);
+        this.physics=new FlightPhysics(this.terrain,undefined,this.physics.obstacles,next!==bush);
         this.capturePose();
     }
     restart(byHangar=false,inside=false) {

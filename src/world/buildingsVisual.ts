@@ -1,3 +1,4 @@
+import { depth } from './hangar.js';
 import * as T from 'three';
 import type { Building } from './buildings.js';
 import type { TerrainProvider } from './terrain.js';
@@ -80,7 +81,7 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
             panel(0,.65,base,eave,0,0x646560);
             panel(length-.65,length,base,eave,0,0x65655e);
             panel(0,length,eave-.52,eave,0,0x413c34);
-            panel(0,length,base,eave,-20,0x393631);
+            panel(-1.6,length,base,eave,-depth,0x393631);
             // Separate weathered steel plates conform to the apron grade.
             function deck(u:number,d:number):Vertex{
                 const p=point(u,0,d);

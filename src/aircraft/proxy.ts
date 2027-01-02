@@ -103,5 +103,5 @@ export class Aircraft {
         // Visual wheel rotation only; the fixed-step contact simulation is untouched.
         if(s.contact){const speed=Math.hypot(s.velocity[0],s.velocity[2]);this.wheels.forEach((w,i)=>w.rotation.x=(w.rotation.x-speed/gear[i].radius*dt)%(2*Math.PI));}
     }
-    resetVisual(){this.prop.rotation.z=0;for(const w of this.wheels)w.rotation.x=0;}
+    resetVisual(){this.blur.visible=false;this.blades.visible=true;this.prop.rotation.z=0;for(const w of this.wheels)w.rotation.x=0;}
 }

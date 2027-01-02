@@ -1,3 +1,4 @@
+import { loadAirframe } from './aircraft/a22';
 import './style.css';
 import { validQuality } from './core/graphics';
 import { GameEngine } from './core/engine';
@@ -17,7 +18,7 @@ async function boot() {
         }
         const pack=leis ? await loadLEIS(text=>{if(document.getElementById('retry')!.hidden) message.textContent=text;}) : undefined;
         const canvas = document.querySelector('canvas')!;
-        const engine = new GameEngine(canvas,pack);
+        const engine = new GameEngine(canvas,await loadAirframe(),pack);
         message.textContent='';
         for(const id of ['start','restart']) (document.getElementById(id) as HTMLButtonElement).disabled=false;
         const bindRange = (id: string, key: 'motor'|'ambient'|'opacity') => {
@@ -43,13 +44,19 @@ async function boot() {
         refresh();
         const aircraft=document.createElement('select');
         aircraft.setAttribute('aria-label','Aeronave para el próximo inicio');
-        aircraft.add(new Option('Aeroprakt A-22LS · EC-GT7','a22'));
-        aircraft.add(new Option('Bush Plane','bush'));
-        aircraft.value=pack?'a22':'bush';
+        aircraft.id='aircraft';
+        aircraft.add(new Option('Aeroprakt A-22L   ·   EC-GT7','gt7'));
+        aircraft.add(new Option('Aeroprakt A-22L   ·   EC-GY4','gy4'));
+        aircraft.add(new Option('Bush Plane   ·   EC-BYT','bush'));
+        aircraft.value=pack?'gt7':'bush';
         const start=document.getElementById('start')!;
-        start.before(aircraft);
+        const label=document.createElement('label');
+        label.className='aircraft-picker';
+        label.textContent='Aeronave';
+        label.append(aircraft);
+        start.before(label);
         const launch=(hangar=false,inside=false)=>{
-            engine.selectAircraft(aircraft.value==='a22');
+            engine.selectAircraft(aircraft.value);
             engine.restart(hangar,inside);
         };
         start.onclick=()=>launch();
@@ -63,8 +70,9 @@ async function boot() {
             hangar.onclick=()=>launch(true);
             const inside=document.createElement('button');
             inside.id='inside';
-            inside.textContent='Salir desde el interior · EC-GT7';
-            inside.onclick=()=>{aircraft.value='a22';launch(true,true);};
+            inside.textContent='Salir desde el interior';
+            inside.onclick=()=>launch(true,true);
+            aircraft.onchange=()=>{inside.hidden=aircraft.value==='bush';};
             const route=document.createElement('p');
             route.textContent='En tierra con potencia al 0 % · G avanzar · B retroceder · Espacio frenar · C cabina. Rodaje paralelo a la 04 hacia la cabecera 22.';
             restart.after(hangar,inside,route);

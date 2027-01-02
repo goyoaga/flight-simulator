@@ -60,6 +60,7 @@ noseProbes[0]=[[0,0,-1.55],.45];
 noseProbes[6]=[[0,1.08,3.8],.34];
 noseProbes.push([[0,.5,3.95],.32]);
 export class BuildingCollisions {
+    bushActive=false;
     readonly reason='Impacto con un edificio';
     constructor(readonly buildings:Building[]){}
     hits([x,y,z]:V,q:Q,noseWheel=false){
@@ -72,7 +73,7 @@ export class BuildingCollisions {
                 if(vertical>r || distanceSquared(ring,x+dx,z+dz)>r*r-vertical*vertical) continue;
                 if(kind!=='hangar') return true;
                 const {u,d}=local(x+dx,z+dz);
-                if(interiorHit(u,d,y+dy,r,roof)) return true;
+                if(interiorHit(u,d,y+dy,r,roof,this.bushActive)) return true;
                 for(const i of [1,3]){
                     const a=ring[i], b=ring[(i+1)%4];
                     if(distanceSquared([a,b],x+dx,z+dz)<=r*r) return true;

@@ -8,8 +8,8 @@ export const gear = [
     { center: [0, -.55, 3.15] as V, radius: .20, halfWidth: .065 },
 ];
 export const noseGear = [-1,1,0].map(side=>({
-    center:[side*a22.track/2,a22.radius-a22.hubHeight,side ? .32 : .32-a22.wheelbase] as V,
-    radius:a22.radius, halfWidth:.065
+    center:[side*a22.track/2,(side?a22.radius:a22.noseRadius)-a22.hubHeight,side ? .034 : .034-a22.wheelbase] as V,
+    radius:side?a22.radius:a22.noseRadius, halfWidth:side?.0715:.053
 }));
 // Tail-low resting attitude on level ground; wheel geometry is the source of truth.
 export const restingPitch = Math.atan2(.50, 3.85);

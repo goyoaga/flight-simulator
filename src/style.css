@@ -12,3 +12,14 @@
     body.cockpit #controls-help h2{grid-column:span 2}
     body.cockpit #controls-help div{font-size:10px;margin:0}
 }
+
+.aircraft-picker{display:block;position:relative;margin:20px 0 0;color:#e5ba54;text-transform:uppercase;letter-spacing:.18em;font-size:11px;font-weight:600}
+#aircraft{appearance:none;display:block;width:100%;margin-top:7px;padding:13px 40px 13px 15px;border:1px solid #ffffff50;border-radius:6px;color:#f5f4ed;background:#14292ee8;font:500 15px system-ui;cursor:pointer}
+#aircraft:hover,#aircraft:focus-visible{border-color:#e5ba54;outline:1px solid #e5ba54}
+#aircraft option{background:#14292e;color:#f5f4ed}
+.aircraft-picker::after{content:'';position:absolute;bottom:22px;right:18px;width:7px;height:7px;border:solid #e5ba54;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.aircraft-picker+.primary{margin-top:12px}
+#inside{margin-top:8px;width:100%}
+@media(max-height:850px){main{padding-block:26px}.panel h1{font-size:64px;margin:14px 0}.panel details{margin:10px 0}.panel p{margin-block:10px}}
+
+body:has(#menu:not([hidden])) #hud{visibility:hidden}

@@ -104,10 +104,13 @@ test('LEIS apron is clear, wall strike crashes, runway reset restores flight',()
 
 import { Aeroprakt } from '../.test-build/aircraft/a22.js';
 import { Box3, Vector3 } from 'three';
-test('A-22LS parked dimensions, taxi, rotation and touchdown',()=>{
-    const aircraft=new Aeroprakt();
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+test('A-22L SolidCraft dimensions, taxi, rotation and touchdown',async()=>{
+    const bytes=readFileSync('public/A22L.glb');
+    const airframe=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    const aircraft=new Aeroprakt(airframe.scene,'EC-GT7');
     const size=new Box3().setFromObject(aircraft.root,true).getSize(new Vector3());
-    for(const [axis,target] of [['x',9.55],['y',2.47],['z',6.23]])
+    for(const [axis,target] of [['x',9.53],['y',2.4],['z',6.16]])
         assert.ok(Math.abs(size[axis]-target)<.001,JSON.stringify(size));
     const p=new FlightPhysics(terrain,undefined,new BuildingCollisions(buildFootprints(terrain)),true);
     for(const yaw of [-1,1]){
@@ -132,7 +135,7 @@ test('A-22LS parked dimensions, taxi, rotation and touchdown',()=>{
 });
 
 import { bay, local, world, fixtures, parked } from '../.test-build/world/hangar.js';
-test('A-22LS clears lintel both ways and stops short of stored aircraft',()=>{
+test('A-22L clears lintel both ways and stops short of stored aircraft',()=>{
     const obstacles=new BuildingCollisions(buildFootprints(terrain));
     const p=new FlightPhysics(terrain,undefined,obstacles,true);
     p.reset(apron);
@@ -152,7 +155,7 @@ test('A-22LS clears lintel both ways and stops short of stored aircraft',()=>{
     assert.ok(local(p.state.position[0],p.state.position[2]).d<0);
 });
 
-test('A-22LS settles in cruise after rotation and responds to pitch',()=>{
+test('A-22L settles in cruise after rotation and responds to pitch',()=>{
     const p=new FlightPhysics(terrain,undefined,undefined,true);
     for(let i=0;i<7200;i++){
         p.step(1/120,{...neutral(),power:i<1400?1:.65,flaps:i<1400?1:0,pitch:i>700&&i<850?.85:0});
