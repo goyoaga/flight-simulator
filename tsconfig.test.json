@@ -11,6 +11,7 @@
   },
   "include": [
     "src/physics/**/*.ts",
+    "src/aircraft/a22.ts",
     "src/world/terrain.ts",
     "src/world/trees.ts",
     "src/world/geographic.ts",

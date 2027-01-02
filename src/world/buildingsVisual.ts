@@ -88,13 +88,13 @@ export function buildingMesh(building:Building, terrain:TerrainProvider) {
                 return p;
             }
             const finish=[0x817766,0x726f66,0x908679,0x797267];
-            for(let row=0;row<8;row++){
-                const width=row<4?3.2:7.2;
+            for(let row=0;row<6;row++){
+                const width=row<4?2.4:6.4;
                 const cols=row<4?2:4;
                 for(let col=0;col<cols;col++){
-                const l=(length-width)/2+width*col/cols+.025,r=(length-width)/2+width*(col+1)/cols-.025;
-                const near=row*2+.025,far=(row+1)*2-.025;
-                quad(deck(l,near),deck(r,near),deck(r,far),deck(l,far),finish[(col+3*row)%4]);
+                    const l=(length-width)/2+width*col/cols+.025,r=(length-width)/2+width*(col+1)/cols-.025;
+                    const near=row*1.6+.025,far=(row+1)*1.6-.025;
+                    quad(deck(l,near),deck(r,near),deck(r,far),deck(l,far),finish[(col+3*row)%4]);
                 }
             }
             continue;

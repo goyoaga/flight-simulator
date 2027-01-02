@@ -41,7 +41,18 @@ async function boot() {
         help.onclick=()=>{engine.configure({help:!engine.settings.help});refresh();engine.focus();};
         mute.onclick=()=>{engine.configure({muted:!engine.settings.muted});refresh();engine.focus();};
         refresh();
-        document.getElementById('start')!.onclick = () => engine.start();
+        const aircraft=document.createElement('select');
+        aircraft.setAttribute('aria-label','Aeronave para el próximo inicio');
+        aircraft.add(new Option('Aeroprakt A-22LS · EC-GT7','a22'));
+        aircraft.add(new Option('Bush Plane','bush'));
+        aircraft.value=pack?'a22':'bush';
+        const start=document.getElementById('start')!;
+        start.before(aircraft);
+        const launch=(hangar=false)=>{
+            engine.selectAircraft(aircraft.value==='a22');
+            engine.restart(hangar);
+        };
+        start.onclick=()=>launch();
         document.getElementById('resume')!.onclick = () => engine.pause(false);
         const restart=document.getElementById('restart')!;
         restart.onclick = () => engine.restart();
@@ -49,7 +60,7 @@ async function boot() {
             const hangar=document.createElement('button');
             hangar.id='hangar';
             hangar.textContent='Empezar junto al hangar';
-            hangar.onclick=()=>engine.restart(true);
+            hangar.onclick=()=>launch(true);
             const route=document.createElement('p');
             route.textContent='Rodaje desde el hangar: sigue paralelo a la pista 04 hasta la cabecera 22. Para despegar por la 22, alinea el avión mirando hacia el hangar.';
             restart.after(hangar,route);

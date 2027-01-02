@@ -1,12 +1,12 @@
 import { halfSpan } from '../physics/dimensions.js';
 import data from './leis-buildings.json' with {type:'json'};
 import { rotate, type V, type Q } from '../physics/math.js';
-import { gear } from '../physics/gear.js';
+import { gear, noseGear } from '../physics/gear.js';
 import { toLocal } from './geographic.js';
 import type { TerrainProvider } from './terrain.js';
 
 // Starting position on the steel apron, facing along runway 04 toward threshold 22.
-export const apron={x:-367,z:227,heading:Math.atan2(420,543)};
+export const apron={x:-368.48,z:229.93,heading:Math.atan2(420,543)};
 export type Point = {x:number; z:number};
 export function buildFootprints(terrain:TerrainProvider) {
     return data.buildings.map(({way,kind,roof,footprint})=>{
@@ -40,20 +40,28 @@ export function distanceSquared(ring:Point[],x:number,z:number){
     return inside?0:closest;
 }
 
-const probes:[V,number][]=[
-    [[0,0,-2.4],.75],[[0,0,-1.2],.8],[[0,0,0],.85],[[0,0,1.3],.65],
-    [[0,0,2.4],.55],[[0,0,3.55],.65],[[0,1.25,3.5],.55],
-    ...gear.map(w=>[w.center,w.radius] as [V,number])
-];
-for(const side of [-1,1]){
-    for(let x=.5;x<=halfSpan-.75;x++) probes.push([[side*x,.92,0],.75]);
-    probes.push([[side*(halfSpan-.35),.92,0],.35],[[side*1.35,0,3.45],.55]);
-}
+function makeProbes(wheels:typeof gear){
+    const probes:[V,number][]=[
+        [[0,0,-2.4],.75],[[0,0,-1.2],.8],[[0,0,0],.85],[[0,0,1.3],.65],
+        [[0,0,2.4],.55],[[0,0,3.55],.65],[[0,1.25,3.5],.55],
+        ...wheels.map(w=>[w.center,w.radius] as [V,number])
+    ];
+    for(const side of [-1,1]){
+        for(let x=.5;x<=halfSpan-.75;x++) probes.push([[side*x,.92,0],.75]);
+        probes.push([[side*(halfSpan-.35),.92,0],.35],[[side*1.35,0,3.45],.55]);
+    }
 
+    return probes;
+}
+const tailProbes=makeProbes(gear);
+const noseProbes=makeProbes(noseGear);
+noseProbes[0]=[[0,0,-1.55],.45];
+noseProbes.push([[0,.5,3.95],.32]);
 export class BuildingCollisions {
     readonly reason='Impacto con un edificio';
     constructor(readonly buildings:Building[]){}
-    hits([x,y,z]:V,q:Q){
+    hits([x,y,z]:V,q:Q,noseWheel=false){
+        const probes=noseWheel?noseProbes:tailProbes;
         for(const {ring,roof,base,bounds:b} of this.buildings){
             if(x<b.left-6 || x>b.right+6 || z<b.top-6 || z>b.bottom+6 || y>roof+6 || y<base-6) continue;
             for(const [local,r] of probes){

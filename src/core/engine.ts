@@ -1,3 +1,4 @@
+import { Aeroprakt } from '../aircraft/a22';
 import * as T from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { leisScenery, type LeisPack } from '../world/leis';
@@ -27,7 +28,8 @@ export class GameEngine {
     private physics:FlightPhysics;
     private atLimit=false;
     private clock = new FixedClock();
-    private plane = new Aircraft();
+    private aircraft={bush:new Aircraft(),a22:new Aeroprakt()};
+    private plane:Aircraft|Aeroprakt=this.aircraft.bush;
     private input: InputManager;
     private view: FlightCamera;
     private sun: T.DirectionalLight;
@@ -48,6 +50,7 @@ export class GameEngine {
         this.terrain=pack?.terrain ?? new ProceduralTerrainProvider();
         this.physics=new FlightPhysics(this.terrain,undefined,
             pack?.obstacles ?? new TreeCollisions(generateTrees(this.terrain)));
+
         this.capturePose();
         if(pack) {
             this.camera.far=24000;
@@ -71,6 +74,7 @@ export class GameEngine {
         this.sun.shadow.camera.updateProjectionMatrix();
         this.sun.shadow.normalBias = .12;
         this.sun.shadow.bias = -.00012;
+        if(pack) this.selectAircraft(true);
         this.sun.target = this.plane.root;
         this.scene.add(this.sun);
         const sky = new Sky();
@@ -194,6 +198,16 @@ export class GameEngine {
         this.audio.setLevels(this.preferences.motor,this.preferences.ambient,this.preferences.muted);
         if (!v) { void this.audio.unlock(); this.focus(); }
         else this.audio.update(this.physics.state,true);
+    }
+    selectAircraft(a22:boolean){
+        const next=a22?this.aircraft.a22:this.aircraft.bush;
+        if(next===this.plane) return;
+        this.scene.remove(this.plane.root);
+        this.plane=next;
+        this.scene.add(next.root);
+        this.sun.target=next.root;
+        this.physics=new FlightPhysics(this.terrain,undefined,this.physics.obstacles,a22);
+        this.capturePose();
     }
     restart(byHangar=false) {
         this.atLimit=false;

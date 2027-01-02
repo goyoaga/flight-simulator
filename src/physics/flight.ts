@@ -1,9 +1,11 @@
+import a22 from './a22.json' with {type:'json'};
+import { gear, noseGear } from './gear.js';
 import { halfSpan } from './dimensions.js';
 import { add, mul, dot, cross, len, unit, clamp, qm, rotate, axis, normalizeQ, type V, type Q } from './math.js';
 import { restingPitch, supportHeight } from './gear.js';
 interface Obstacles {
     readonly reason?:string;
-    hits(position:V,orientation:Q):boolean;
+    hits(position:V,orientation:Q,noseWheel?:boolean):boolean;
 }
 export interface Spawn { x:number; z:number; heading:number }
 import type { Surface, TerrainProvider } from '../world/terrain.js';
@@ -40,14 +42,19 @@ export { defaults, type AircraftParameters };
 export function coefficients(aoa: number, flaps: number) { const a = aoa + 0.035 * flaps; const critical = .28; const magnitude = Math.abs(a); const attached = clamp(.24 + 4.8 * a, -1.15, 1.65); const blend = clamp((magnitude - critical) / .48, 0, 1); const cl = attached * (1 - blend) + .45 * Math.sin(2 * a) * blend; return { cl, cd: .036 + .065 * cl * cl + .16 * blend + .034 * flaps }; }
 export class FlightPhysics {
     state: FlightState;
-    constructor(readonly terrain: TerrainProvider, readonly p: AircraftParameters = defaults, readonly obstacles?: Obstacles) { this.state = this.initial(); }
+    constructor(readonly terrain: TerrainProvider, readonly p: AircraftParameters = defaults, readonly obstacles?: Obstacles, readonly noseWheel=false) {
+        if(noseWheel) this.p={...p,mass:a22.mass,wingArea:a22.wingArea};
+        this.state=this.initial();
+    }
+    private get wheels(){return this.noseWheel ? noseGear : gear;}
+    private get rest(){return this.noseWheel ? 0 : restingPitch;}
     private initial(spawn?:Spawn): FlightState {
         const r = this.terrain.runway, heading = spawn?.heading ?? r.heading ?? 0;
-        const pitch = axis([1,0,0], restingPitch);
+        const pitch = axis([1,0,0], this.rest);
         const orientation = heading ? qm(axis([0,1,0], -heading), pitch) : pitch;
         const fromCenter = r.length / 2 - 18;
         const position: V = spawn ? [spawn.x,0,spawn.z] : [r.x - Math.sin(heading)*fromCenter, 0, r.z + Math.cos(heading)*fromCenter];
-        position[1] = supportHeight(this.terrain, position, orientation, this.p.clearance).height;
+        position[1] = supportHeight(this.terrain, position, orientation, this.p.clearance,this.wheels).height;
         return { position, velocity: [0, 0, 0], orientation, angular: [0, 0, 0], power: 0, rpm: 800, flaps: 0, brake: false, status: 'READY', airspeed: 0, aoa: 0, stall: false, contact: true, reason: '', surface: spawn ? this.terrain.surface(spawn.x,spawn.z) : 'runway', touchdownCount: 0, touchdownSpeed: 0 };
     }
     reset(spawn?:Spawn) { this.state = this.initial(spawn); }
@@ -76,7 +83,7 @@ export class FlightPhysics {
         const target: V = [c.pitch * .68 * authority - aoa * .9 * authority, -c.yaw * .45 * authority + bank * .35 * authority, -c.roll * .85 * authority - bank * .25];
         if (s.contact) {
             const rollingSpeed = dot(s.velocity, f);
-            const wheelbase = 3.85;
+            const wheelbase = this.noseWheel ? a22.wheelbase : 3.85;
             target[1] = -clamp(rollingSpeed * Math.tan(c.yaw * Math.PI / 6) / wheelbase, -.65, .65);
             target[2] = 0;
             target[0] = clamp(target[0], -.15, .32);
@@ -84,7 +91,7 @@ export class FlightPhysics {
             const pitch = Math.asin(clamp(f[1], -1, 1));
             const groundNormal = this.terrain.normal(s.position[0],s.position[2]);
             const grade = Math.atan2(-dot(groundNormal,[f[0],0,f[2]]),groundNormal[1]);
-            const desiredPitch = clamp(restingPitch+grade,-.40,.48);
+            const desiredPitch = clamp(this.rest+grade,-.40,.48);
             const settle = 1 - clamp(speed / 18, 0, 1);
             target[0] = target[0] * (1-settle) + clamp((desiredPitch-pitch)*3, -.3,.3)*settle;
             const desiredBank = clamp(-dot(groundNormal,[right[0],0,right[2]]) / Math.max(.3,groundNormal[1]),-.4,.4);
@@ -117,7 +124,7 @@ export class FlightPhysics {
         const was = s.contact;
         s.velocity = add(s.velocity, mul(force, dt / p.mass));
         s.position = add(s.position, mul(s.velocity, dt));
-        const support = supportHeight(this.terrain, s.position, s.orientation, p.clearance);
+        const support = supportHeight(this.terrain, s.position, s.orientation, p.clearance,this.wheels);
         const ground = support.height;
         // Follow changes in support height during ground rotation/rolling without
         // converting them into a fictitious airborne jump.
@@ -150,11 +157,11 @@ export class FlightPhysics {
             s.status = 'AIRBORNE';
         }
         // Detect body/wing ground strikes even when the wheels cannot support the attitude.
-        if(s.status!=='CRASHED') for(const local of [[0,-.55,-2.3],[0,-.25,3.8],[-halfSpan,.85,0],[halfSpan,.85,0]] as V[]){
+        if(s.status!=='CRASHED') for(const local of [[0,-.55,this.noseWheel?-1.75:-2.3],[0,-.25,this.noseWheel?4.1:3.8],[-halfSpan,.85,0],[halfSpan,.85,0]] as V[]){
             const o=rotate(s.orientation,local), x=s.position[0]+o[0],z=s.position[2]+o[2];
             if(s.position[1]+o[1]<this.terrain.height(x,z)-.06){s.status='CRASHED';s.reason='Impacto de fuselaje o ala con el terreno';break;}
         }
-        if(s.status!=='CRASHED'&&this.obstacles?.hits(s.position,s.orientation)){s.status='CRASHED';s.reason=this.obstacles.reason ?? 'Impacto con un árbol';}
+        if(s.status!=='CRASHED'&&this.obstacles?.hits(s.position,s.orientation,this.noseWheel)){s.status='CRASHED';s.reason=this.obstacles.reason ?? 'Impacto con un árbol';}
         if(s.status==='CRASHED'){s.velocity=[0,0,0];s.angular=[0,0,0];}
         s.airspeed = len(add(s.velocity, mul(p.wind, -1)));
         s.aoa = aoa;

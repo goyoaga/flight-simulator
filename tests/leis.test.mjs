@@ -101,3 +101,32 @@ test('LEIS apron is clear, wall strike crashes, runway reset restores flight',()
     p.reset();
     assert.deepEqual(p.state,ready);
 });
+
+import { Aeroprakt } from '../.test-build/aircraft/a22.js';
+import { Box3, Vector3 } from 'three';
+test('A-22LS parked dimensions, taxi, rotation and touchdown',()=>{
+    const aircraft=new Aeroprakt();
+    const size=new Box3().setFromObject(aircraft.root,true).getSize(new Vector3());
+    for(const [axis,target] of [['x',9.55],['y',2.47],['z',6.23]])
+        assert.ok(Math.abs(size[axis]-target)<.001,JSON.stringify(size));
+    const p=new FlightPhysics(terrain,undefined,new BuildingCollisions(buildFootprints(terrain)),true);
+    for(const yaw of [-1,1]){
+        p.reset(apron);
+        for(let i=0;i<300;i++)p.step(1/120,{...neutral(),power:.38,yaw});
+        assert.equal(p.state.status,'GROUND');
+        assert.ok(p.state.angular[1]*yaw<0);
+    }
+    p.reset();
+    for(let i=0;i<1200 && p.state.contact;i++)
+        p.step(1/120,{...neutral(),power:1,flaps:1,pitch:i>700?.85:0});
+    assert.equal(p.state.status,'AIRBORNE');
+    assert.equal(terrain.surface(p.state.position[0],p.state.position[2]),'runway');
+    p.reset();
+    p.state.position[1]+=.35;
+    p.state.velocity=[6,-.6,-7.75];
+    p.state.contact=false;
+    for(let i=0;i<600;i++)p.step(1/120,{...neutral(),brake:true});
+    assert.ok(p.state.touchdownCount>0);
+    assert.ok(p.state.airspeed<.1);
+    assert.notEqual(p.state.status,'CRASHED');
+});
