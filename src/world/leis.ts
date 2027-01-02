@@ -50,12 +50,15 @@ export function leisScenery(scene:T.Scene, pack:LeisPack, anisotropy:number) {
     const {terrain,photo,region}=pack;
     for(const b of pack.obstacles.buildings) scene.add(buildingMesh(b,terrain));
     // Tree centres follow the access lane visible on the local 2 km orthophoto.
-    const count=21;
+    const treesPerSide=21;
+    const count=treesPerSide*2;
     const trunks=new T.InstancedMesh(new T.CylinderGeometry(.16,.24,2.7,7),new T.MeshStandardMaterial({color:0x665342}),count);
     const crowns=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:1}),count);
     const tree=new T.Object3D();
     for(let i=0;i<count;i++){
-        const t=i/(count-1), x=-575+78*t, z=428-97*t;
+        const t=(i%treesPerSide)/(treesPerSide-1);
+        const opposite=i>=treesPerSide;
+        const x=-575+78*t+(opposite?6.2:0), z=428-97*t+(opposite?5:0);
         const y=terrain.height(x,z), variation=Math.sin(i*17.3);
         tree.position.set(x,y+1.35,z);tree.scale.set(1,1,1);tree.updateMatrix();
         trunks.setMatrixAt(i,tree.matrix);

@@ -50,7 +50,9 @@ async function boot() {
             hangar.id='hangar';
             hangar.textContent='Empezar junto al hangar';
             hangar.onclick=()=>engine.restart(true);
-            restart.after(hangar);
+            const route=document.createElement('p');
+            route.textContent='Rodaje desde el hangar: sigue paralelo a la pista 04 hasta la cabecera 22. Para despegar por la 22, alinea el avión mirando hacia el hangar.';
+            restart.after(hangar,route);
         }
         document.getElementById('camera')!.onclick = () => engine.toggleCamera();
         document.getElementById('pause')!.onclick = () => engine.pause(true);

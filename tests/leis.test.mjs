@@ -93,7 +93,7 @@ test('LEIS apron is clear, wall strike crashes, runway reset restores flight',()
     for(let i=0;i<1200;i++)p.step(1/120,neutral());
     assert.equal(p.state.status,'READY');
     assert.ok(p.state.airspeed<.01);
-    p.reset({...apron,heading:apron.heading-Math.PI/2});
+    p.reset({...apron,heading:apron.heading+Math.PI});
     for(let i=0;i<1200 && p.state.status!=='CRASHED';i++)p.step(1/120,{...neutral(),power:.5});
     assert.equal(p.state.status,'CRASHED');
     assert.equal(p.state.reason,'Impacto con un edificio');

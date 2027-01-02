@@ -4,8 +4,8 @@ import { gear } from '../physics/gear.js';
 import { toLocal } from './geographic.js';
 import type { TerrainProvider } from './terrain.js';
 
-// Optional inspection position on clear ground, parallel to the hangar doors.
-export const apron={x:-399,z:313,heading:Math.atan2(420,543)};
+// Starting position on the steel apron, facing along runway 04 toward threshold 22.
+export const apron={x:-367,z:227,heading:Math.atan2(420,543)};
 export type Point = {x:number; z:number};
 export function buildFootprints(terrain:TerrainProvider) {
     return data.buildings.map(({way,kind,roof,footprint})=>{
