@@ -32,7 +32,7 @@ export class FlightCamera {
         else this.camera.position.lerp(desired,1-Math.exp(-dt*5));
         this.ready=true;
         const look=this.first ?
-            new T.Vector3(Math.sin(this.orbit),this.tilt-(pilot ? .26 : .17),-Math.cos(this.orbit)).applyQuaternion(q).add(desired) :
+            new T.Vector3(Math.sin(this.orbit+(pilot ? .136 : 0)),this.tilt-(pilot ? .347 : .17),-Math.cos(this.orbit+(pilot ? .136 : 0))).applyQuaternion(q).add(desired) :
             p.clone().add(new T.Vector3(0,.9,-6).applyQuaternion(q));
         this.camera.up.set(0,1,0);
         if(this.first) this.camera.up.applyQuaternion(q);

@@ -103,11 +103,14 @@ test('LEIS apron is clear, wall strike crashes, runway reset restores flight',()
 });
 
 import { Aeroprakt } from '../.test-build/aircraft/a22.js';
-import { Box3, Vector3 } from 'three';
+import { Box3, Vector3, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 test('A-22L SolidCraft dimensions, taxi, rotation and touchdown',async()=>{
     const bytes=readFileSync('public/A22L.glb');
-    const airframe=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    // Node has no browser image decoder. Exercise the real GLB mesh and UV layout.
+    const loader=new GLTFLoader().register(()=>({name:'TestTexture',loadTexture:async()=>new Texture()}));
+    const airframe=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    assert.ok(airframe.scene.getObjectByName('Panel'));
     const aircraft=new Aeroprakt(airframe.scene,'EC-GT7');
     assert.ok(aircraft.eye.distanceTo(new Vector3(-.253,.51,-.1))<.0001);
     const size=new Box3().setFromObject(aircraft.root,true).getSize(new Vector3());

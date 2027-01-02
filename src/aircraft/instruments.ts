@@ -2,12 +2,6 @@ import * as T from 'three';
 import type { FlightState } from '../physics/flight.js';
 import { rotate } from '../physics/math.js';
 
-// SolidCraft panel centres in metres, relative to the GLB ground datum.
-const columns=[-.337,-.223,-.109,.245,.363];
-const rows=[1.177,1.054];
-const size=256;
-const amber='#ffbc47';
-
 export function readings(s:FlightState){
     const f=rotate(s.orientation,[0,0,-1]);
     const right=rotate(s.orientation,[1,0,0]);
@@ -22,114 +16,122 @@ export function readings(s:FlightState){
     };
 }
 
+// SolidCraft v2: overlay only the active faces, keeping the original bezels and console.
 export class FlightPanel {
     private canvas=document.createElement('canvas');
     private texture=new T.CanvasTexture(this.canvas);
     private last=-Infinity;
     constructor(model:T.Group,private registration:string){
-        this.canvas.width=size*5;
-        this.canvas.height=size*3;
+        this.canvas.width=1024;
+        this.canvas.height=768;
         this.texture.colorSpace=T.SRGBColorSpace;
         this.texture.minFilter=T.LinearFilter;
         this.texture.generateMipmaps=false;
-        this.texture.anisotropy=4;
         const material=new T.MeshBasicMaterial({map:this.texture,toneMapped:false});
-        const mount=(geometry:T.BufferGeometry,x:number,y:number,col:number,row:number,w=1,z=-.642)=>{
-            const uv=geometry.attributes.uv;
-            for(let i=0;i<uv.count;i++)
-                uv.setXY(i,(col+uv.getX(i)*w)/5,1-(row+1-uv.getY(i))/3);
-            const face=new T.Mesh(geometry,material);
-            face.position.set(x,y,z);
+        function mount(g:T.BufferGeometry,x:number,y:number,dial=-1){
+            const uv=g.attributes.uv;
+            for(let i=0;i<uv.count;i++){
+                const u=uv.getX(i),v=uv.getY(i);
+                if(dial<0) uv.setXY(i,u,(1+2*v)/3);
+                else uv.setXY(i,(dial+u)/4,v/3);
+            }
+            const face=new T.Mesh(g,material);
+            face.position.set(x,y,dial<0?-.643:-.650);
             model.add(face);
-        };
-        rows.forEach((y,row)=>columns.forEach((x,col)=>
-            mount(new T.CircleGeometry(.048,48),x,y,col,row)));
-        mount(new T.PlaneGeometry(.164,.067),.06,1.157,0,2,3,-.632);
+        }
+        mount(new T.PlaneGeometry(.268,.178),0,1.153);
+        mount(new T.CircleGeometry(.054,48),-.238,1.19,0);
+        mount(new T.CircleGeometry(.051,48),-.238,1.055,1);
+        mount(new T.CircleGeometry(.044,48),.249,1.055,2);
     }
-
     update(s:FlightState){
         const now=performance.now();
         if(now-this.last<50) return;
         this.last=now;
         const v=readings(s);
         const ctx=this.canvas.getContext('2d')!;
-        ctx.fillStyle='#0c161b';
-        ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+        const gold='#ffcf42',green='#62efad',white='#f6fbff';
         ctx.textAlign='center';
         ctx.textBaseline='middle';
-        function center(i:number){
-            ctx.save();
-            ctx.translate((i%5+.5)*size,(Math.floor(i/5)+.5)*size);
-        }
-        function line(x:number,y:number,x2:number,y2:number,color:string,width:number){
-            ctx.strokeStyle=color;
-            ctx.lineWidth=width;
-            ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
-        }
-        function label(text:string,y:number,font:number,color='#f4f4e9'){
+        function rect(x:number,y:number,w:number,h:number,color:string){
             ctx.fillStyle=color;
-            ctx.font='bold '+font+'px Arial';
-            ctx.fillText(text,0,y);
+            ctx.fillRect(x,y,w,h);
         }
-        function dial(i:number,name:string,value:number,min:number,max:number){
-            center(i);
-            for(let n=0;n<=32;n++){
-                ctx.save();
-                ctx.rotate((n/32-.5)*Math.PI*1.5);
-                line(0,-119,0,n%4?-109:-98,'#e1e9e5',n%4?2:5);
-                ctx.restore();
-            }
-            label(name,-47,25,'#b3c9cd');
+        function text(value:string,x:number,y:number,size:number,color=white){
+            ctx.fillStyle=color;
+            ctx.font='bold '+size+'px Arial';
+            ctx.fillText(value,x,y);
+        }
+        function dial(i:number,title:string,value:number,limit:number,unit:string){
             ctx.save();
-            ctx.rotate((T.MathUtils.clamp((value-min)/(max-min),0,1)-.5)*Math.PI*1.5);
-            line(0,11,0,-103,amber,6);
+            ctx.translate(i*256+128,640);
+            rect(-128,-128,256,256,'#191e25');
+            for(let n=0;n<=50;n++){
+                const angle=(n/50-.5)*Math.PI*1.61;
+                ctx.save();
+                ctx.rotate(angle);
+                rect(-2,-124,5,4,n<39?green:n<47?gold:'#ff5644');
+                rect(-1.5,-117,3,n%5?8:16,white);
+                ctx.restore();
+                if(n%5===0)text(String(n*limit/50),86*Math.sin(angle),-86*Math.cos(angle),16);
+            }
+            text(title,0,-36,20);
+            ctx.save();
+            ctx.rotate((T.MathUtils.clamp(value/limit,0,1)-.5)*Math.PI*1.61);
+            rect(-3,-106,6,123,white);
             ctx.restore();
-            ctx.fillStyle='#070e11';ctx.fillRect(-75,17,150,55);
-            label(String(Math.round(value)),46,43);
-            label(String(min)+'  /  '+max,91,16,'#a7c0c6');
+            rect(-10,-10,20,20,'#8596a2');
+            text(String(Math.round(value)),0,43,32,green);
+            text(unit,0,88,19);
             ctx.restore();
         }
-        dial(0,'KT',v.knots,0,140);
-        center(1);
+        dial(0,'AIRSPEED',s.airspeed*3.6,200,'km/h');
+        dial(1,'ALT',v.feet,10000,'FT');
+        dial(2,'RPM',s.rpm,6000,'RPM');
         ctx.save();
-        ctx.beginPath();ctx.arc(0,0,125,0,Math.PI*2);ctx.clip();
+        ctx.beginPath();ctx.rect(0,0,1024,512);ctx.clip();
+        ctx.translate(512,256);
         ctx.rotate(v.roll);
-        ctx.translate(0,T.MathUtils.clamp(v.pitch*215,-125,125));
-        ctx.fillStyle='#367fa9';ctx.fillRect(-220,-400,440,400);
-        ctx.fillStyle='#92603c';ctx.fillRect(-220,0,440,400);
-        for(let i=-3;i<=3;i++){
-            const l=i===0?175:Math.abs(i)%2?28:48;
-            line(-l,i*18.76,l,i*18.76,'#ffffff',i===0?4:2);
+        ctx.translate(0,v.pitch*360);
+        rect(-1000,-1400,2000,1400,'#367bc0');
+        rect(-1000,0,2000,1400,'#658943');
+        rect(-900,-2,1800,4,white);
+        for(let i=-8;i<=8;i++){
+            if(!i)continue;
+            const y=i*Math.PI*10;
+            const width=i%2?34:66;
+            rect(-width,y,width*2,3,white);
+            if(i%2===0)text(String(Math.abs(i*5)),width+27,y,23);
         }
         ctx.restore();
         for(const side of [-1,1]){
-            line(side*84,0,side*27,0,amber,8);
-            line(side*27,0,side*27,13,amber,7);
+            const x=512+side*91;
+            rect(x-49,252,98,8,gold);
+            rect(512+side*46-4,252,8,24,gold);
+            const value=side<0?v.knots:v.feet;
+            const step=side<0?5:50;
+            const column=512+side*322;
+            rect(column-59,78,118,356,'#24394bda');
+            for(let i=-4;i<=4;i++){
+                const mark=Math.round(value/step)+i;
+                const y=256+(value/step-mark)*38;
+                if(side>0 || mark>=0)text(String(mark*step),column,y,27);
+            }
+            rect(column-72,229,144,54,'#07131f');
+            text(String(Math.round(value)),column,256,40);
+            text(side<0?'KT':'FT',column,65,21);
         }
-        line(-5,0,5,0,amber,8);
-        ctx.restore();
-        dial(2,'ALT FT',v.feet,0,10000);
-        dial(3,'RPM',s.rpm,0,3000);
-        dial(4,'PWR %',s.power*100,0,100);
-        dial(5,'AOA °',v.aoa,-20,20);
-        center(6);
-        for(let i=0;i<36;i++){
-            ctx.save();
-            ctx.rotate((i*10-v.heading)*Math.PI/180);
-            line(0,-120,0,-106,'#edf4ee',4);
-            if(i%3===0) label(i%9===0?'NESW'[i/9]:String(i),-85,23);
-            ctx.restore();
-        }
-        line(0,-123,0,-100,amber,8);
-        label(String(Math.round(v.heading)%360).padStart(3,'0')+'°',0,40);
-        ctx.restore();
-        dial(7,'FT/MIN',v.rate,-2000,2000);
-        dial(8,'FLAPS °',s.flaps*15,0,30);
-        dial(9,'BANK °',-v.roll*180/Math.PI,-90,90);
-        ctx.save();ctx.translate(384,640);
-        label(this.registration,-45,96,'#69ecd7');
-        label(s.stall?'STALL':s.brake?'BRAKE':s.contact?'GROUND':'FLIGHT',60,68,s.stall?amber:'#95c8bf');
-        ctx.restore();
+        rect(0,0,1024,49,'#162a44');
+        rect(0,460,1024,52,'#162a44');
+        text(this.registration,125,25,32,green);
+        text('HDG  '+String(Math.round(v.heading)%360).padStart(3,'0')+'°',512,25,36);
+        text(s.stall?'STALL':s.brake?'BRAKE':s.contact?'GROUND':'FLIGHT',898,25,30,s.stall?gold:green);
+        text('RPM '+Math.round(s.rpm),119,486,29);
+        text('PWR '+Math.round(s.power*100)+'%',375,486,29);
+        text('FLAPS '+s.flaps*15+'°',621,486,29);
+        text('V/S '+Math.round(v.rate),885,486,29);
+        rect(348,387,328,49,'#162a44');
+        text('AOA '+Math.round(v.aoa)+'°    BANK '+Math.round(-v.roll*180/Math.PI)+'°',512,412,25);
         this.texture.needsUpdate=true;
     }
 }
